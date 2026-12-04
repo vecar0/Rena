@@ -475,12 +475,12 @@ function showShop(){
 function buyCard(i){ const c=G.shop.cards[i]; if(c.sold||G.p.oil<c.price) return; G.p.oil-=c.price; c.sold=true; G.p.deck.push({id:c.id,up:false}); showShop() }
 function buyRelic(){ G.p.oil-=75; G.p.relics.push(G.shop.relic); G.shop.relicSold=true; showShop() }
 function showRemove(back){
-  $('#main').innerHTML=`<div class="panel center"><h2>지울 기억을 고르세요</h2></div>
+  $('#main').innerHTML=`<div class="panel center"><h2>지울 기억을 고르세요</h2>${G.p.deck.length<=5?'<p class="muted">덱은 최소 5장이 필요해 더 지울 수 없습니다.</p>':''}</div>
     <div class="hand">${G.p.deck.map((c,i)=>cardHTML(c,0,`onclick="removeCard(${i},${back?1:0})"`)).join('')}</div>
     <div class="row" style="justify-content:center"><button onclick="${back?'advance':'showShop'}()">취소</button></div>`;
 }
 function removeCard(i,fromEvent){
-  if(G.p.deck.length<=5) return alert('덱은 최소 5장이 필요합니다.');
+  if(G.p.deck.length<=5) return;
   G.p.deck.splice(i,1);
   if(fromEvent) advance(); else { G.p.oil-=50; G.shop.removeUsed=true; showShop() }
 }
