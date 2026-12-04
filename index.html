@@ -3,549 +3,503 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>등불지기 — 빛이 곧 생명인 RPG</title>
+<title>한 번의 인생</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#0b0a0f; --panel:#16141d; --line:#2c2836; --text:#efe6d2; --dim:#8f8798;
-    --light:#ffcf6b; --light2:#ff9a3c; --shadow:#8a6cff; --red:#ff5d5d; --blue:#6fb6ff; --green:#7fe0a0;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
-    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
-  body{display:flex;flex-direction:column;align-items:center}
-  #app{width:100%;max-width:960px;min-height:100%;display:flex;flex-direction:column;padding:12px;gap:12px;position:relative}
-  #dark{position:fixed;inset:0;pointer-events:none;z-index:50;transition:background .6s}
-  header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);
-    border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-  .stat{display:flex;align-items:center;gap:8px;font-size:14px}
-  .bar{position:relative;width:170px;height:14px;background:#000;border-radius:7px;overflow:hidden;border:1px solid var(--line)}
-  .bar>i{position:absolute;inset:0 auto 0 0;display:block;transition:width .35s}
-  .bar.light>i{background:linear-gradient(90deg,var(--light2),var(--light))}
-  .bar.shadow>i{background:linear-gradient(90deg,#3d2c8c,var(--shadow))}
-  .bar.ehp>i{background:linear-gradient(90deg,#8c2c2c,var(--red))}
-  .bar>b{position:absolute;inset:0;font-size:11px;text-align:center;line-height:13px;font-weight:600;color:#fff;text-shadow:0 0 3px #000}
-  .relics{display:flex;gap:6px;flex-wrap:wrap}
-  .relic{font-size:18px;cursor:help}
-  main{flex:1;display:flex;flex-direction:column;gap:12px}
-  h1{font-size:34px;margin:10px 0 0;color:var(--light);text-shadow:0 0 24px #ff9a3c88}
-  h2{margin:0;font-size:20px;color:var(--light)}
-  p{line-height:1.6}
-  .muted{color:var(--dim)}
-  button{font:inherit;color:var(--text);background:#221f2b;border:1px solid #433c52;border-radius:10px;
-    padding:10px 16px;cursor:pointer;transition:transform .1s,background .2s,border-color .2s}
-  button:hover:not(:disabled){background:#2d2839;border-color:var(--light2);transform:translateY(-1px)}
-  button:disabled{opacity:.4;cursor:not-allowed}
-  button.primary{background:linear-gradient(180deg,#5a3a12,#3a240a);border-color:var(--light2);color:#fff3d6}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  .center{display:flex;flex-direction:column;align-items:center;text-align:center}
-  /* map */
-  .map{display:flex;flex-direction:column-reverse;gap:10px}
-  .floor{display:flex;align-items:center;gap:10px}
-  .floor .fl{width:56px;font-size:13px;color:var(--dim)}
-  .node{width:96px;padding:10px 6px;text-align:center;border-radius:10px;font-size:13px}
-  .node .ic{font-size:22px;display:block}
-  .node.done{opacity:.35}
-  .node.cur{border-color:var(--light);box-shadow:0 0 12px #ffcf6b55}
-  /* battle */
-  .enemy{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px}
-  .enemy .art{font-size:64px;filter:drop-shadow(0 0 14px #000);transition:transform .15s}
-  .enemy .art.hit{transform:translateX(6px) rotate(4deg);filter:drop-shadow(0 0 14px var(--red))}
-  .intent{font-size:16px;padding:6px 12px;border-radius:999px;background:#000;border:1px solid var(--line)}
-  .tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:12px}
-  .tag{padding:2px 8px;border-radius:999px;background:#241f30;border:1px solid var(--line)}
-  .hand{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;min-height:178px}
-  .card{width:132px;min-height:170px;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;
-    background:linear-gradient(180deg,#26212f,#17141d);border:1px solid #4a4158;text-align:left;position:relative}
-  .card .cost{position:absolute;top:-9px;left:-9px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
-    background:radial-gradient(circle,#fff1b8,#ff9a3c);color:#3a1d00;font-weight:800;font-size:14px;box-shadow:0 0 10px #ff9a3c88}
-  .card .cost.zero{background:radial-gradient(circle,#d8c8ff,#6a4cd6);color:#14082e;box-shadow:0 0 10px #8a6cff88}
-  .card .nm{font-weight:700;font-size:14px;margin-top:8px}
-  .card .ty{font-size:11px;color:var(--dim)}
-  .card .ds{font-size:12.5px;line-height:1.45}
-  .card.atk{border-color:#7a3d3d}.card.def{border-color:#3d5c7a}.card.sha{border-color:#5b47a8}.card.uti{border-color:#7a6a3d}
-  .card.up .nm{color:var(--green)}
-  .log{font-size:12.5px;color:var(--dim);max-height:90px;overflow:auto;line-height:1.5}
-  .playerbox{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
-  .float{position:fixed;pointer-events:none;font-weight:800;font-size:22px;z-index:60;animation:fl 0.9s ease-out forwards}
-  @keyframes fl{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-50px)}}
-  .shake{animation:sh .3s}
-  @keyframes sh{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-  .flicker{animation:fk 2.2s infinite}
-  @keyframes fk{0%,100%{opacity:1}45%{opacity:.85}50%{opacity:.6}55%{opacity:.9}}
-  kbd{background:#000;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
-  ul.rules{line-height:1.8;text-align:left;max-width:600px}
+/* VOICE: 보드게임처럼 밝고 수다스러운 판타지 인생 시뮬레이션
+   IDEA: 한 사람의 생애 기록부 — 한 해가 한 줄씩 쌓인다
+   PICTURE: 0~100세 인생 리본. 거쳐간 직업이 색 띠로 칠해진다
+   COLOUR and TYPE: 왕실 파랑 + 금화 노랑 + 청록, Jua(제목·숫자) + Gowun Dodum(본문)
+   LAYOUT: 왼쪽 '나' 카드, 오른쪽 올해/직업/도감 탭, 860px 아래는 세로로 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#e6edff,#141832);--card:light-dark(#ffffff,#1e2346);--ink:light-dark(#1c1f3b,#eef0ff);
+  --mute:light-dark(#646a8f,#9ca3d1);--line:light-dark(#cfd8f5,#30376a);
+  --blue:#4b5bdc;--gold:#ffb020;--teal:#22a893;--red:#e8505b;--soft:light-dark(#f2f5ff,#252b55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,button.go{font-family:"Jua",system-ui,sans-serif;font-weight:400}
+h1{font-size:44px;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:24px;margin:0 0 10px}
+h3{font-size:18px;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:18px max(3vw,12px) 40px}
+button{font:inherit;color:inherit;cursor:pointer;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:44px}
+button:hover:not(:disabled){border-color:var(--blue)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.go{background:var(--blue);border-color:var(--blue);color:#fff;font-size:22px;padding:12px 26px}
+button.go:hover:not(:disabled){filter:brightness(1.1)}
+input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.card{background:var(--card);border-radius:18px;padding:18px;box-shadow:0 2px 0 var(--line)}
+.mute{color:var(--mute)}
+.ribbon{position:relative;height:46px;border-radius:23px;background:var(--soft);overflow:hidden;margin:10px 0 4px;border:2px solid var(--line)}
+.ribbon .seg{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;border-right:2px solid var(--card)}
+.ribbon .now{position:absolute;top:-2px;bottom:-2px;width:4px;background:var(--red);border-radius:2px;transition:left .4s}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);padding:0 6px}
+.t0{background:#8b93b8}.t1{background:var(--teal)}.t2{background:var(--blue)}.t3{background:linear-gradient(90deg,#ff8a00,var(--gold))}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;margin-top:14px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}h1{font-size:34px}}
+.me{display:flex;flex-direction:column;gap:12px}
+.portrait{display:flex;gap:14px;align-items:center}
+.face{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:44px;background:var(--soft);border:3px solid var(--blue);flex:none;position:relative}
+.face .badge{position:absolute;right:-6px;bottom:-6px;font-size:22px;background:var(--card);border-radius:50%;width:36px;height:36px;display:grid;place-items:center;border:2px solid var(--line)}
+.age{font-size:40px;line-height:1}
+.stat{display:grid;grid-template-columns:56px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:14px}
+.meter{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:6px;transition:width .4s}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.money div{background:var(--soft);border-radius:12px;padding:8px 4px}
+.money .num{font-size:22px;display:block;white-space:nowrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border-radius:999px}
+.tabs button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.act{text-align:left;display:flex;flex-direction:column;gap:2px;padding:10px 12px}
+.act b{font-family:"Jua";font-weight:400;font-size:17px}
+.act small{color:var(--mute);font-size:13px}
+.act.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--card))}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.log{display:flex;flex-direction:column;max-height:420px;overflow:auto;margin-top:6px}
+.log div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;font-size:15px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.log .y{font-family:"Jua";color:var(--blue)}
+.ev{border:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--card))}
+.ev .bar button{flex:1 1 200px}
+.cls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.cl{text-align:left;display:flex;flex-direction:column;gap:4px;border-radius:14px;padding:12px}
+.cl .hd{display:flex;gap:8px;align-items:center}
+.cl .ic{font-size:26px}
+.cl .tier{font-size:12px;color:#fff;border-radius:999px;padding:1px 8px;margin-left:auto;white-space:nowrap}
+.cl .rq{font-size:13px;line-height:1.5}
+.ok{color:var(--teal)}.no{color:var(--red)}
+.cl.can{border-color:var(--teal)}
+.cl.cur{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 30%,transparent)}
+.cl:disabled{opacity:1}
+.cl.unk{opacity:.55}
+.filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filter button{min-height:36px;padding:4px 12px;border-radius:999px;font-size:14px}
+.filter button.on{border-color:var(--blue);color:var(--blue)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:999px;z-index:9;font-size:15px;animation:tin .25s;max-width:92vw;text-align:center}
+@keyframes tin{from{opacity:0;transform:translate(-50%,10px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.origins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--soft);border-radius:999px;padding:3px 10px;font-size:13px}
 </style>
 </head>
 <body>
-<div id="dark"></div>
-<div id="app">
-  <header id="hud" style="display:none"></header>
-  <main id="main"></main>
-</div>
+<div class="wrap" id="app"></div>
 <script>
-// ===================== 데이터 =====================
-const CARDS = {
-  strike:  {nm:'불꽃 찌르기', c:3, t:'atk', v:[8,11],  d:v=>`피해 ${v}`, play:(g,v)=>g.hitEnemy(v)},
-  guard:   {nm:'등불 방패',   c:2, t:'def', v:[7,10],  d:v=>`방어도 ${v}`, play:(g,v)=>g.gainBlock(v)},
-  gaze:    {nm:'응시',        c:0, t:'uti', v:[3,6],   d:v=>`피해 ${v}. 이번 턴 어둠 속에서도 적의 의도를 본다`, play:(g,v)=>{g.hitEnemy(v);g.b.reveal=true}},
-  trim:    {nm:'심지 자르기', c:0, t:'sha', v:[5,8],   d:v=>`빛 +${v}. 그림자 +4`, play:(g,v)=>{g.healLight(v);g.addShadow(4)}},
-  release: {nm:'그림자 해방', c:0, t:'sha', v:[1.5,2], d:v=>`그림자 × ${v} 만큼 피해. 그림자 소멸`, play:(g,v)=>{const m=g.hasRelic('mirror')?1.5:1;const dmg=Math.floor(g.p.shadow*v*m);g.p.shadow=0;g.hitEnemy(dmg)}},
-  flash:   {nm:'섬광',        c:6, t:'atk', v:[13,18], d:v=>`피해 ${v}. 적을 약화(2턴, 공격 -40%)`, play:(g,v)=>{g.hitEnemy(v);g.b.e.weak+=2}},
-  ember:   {nm:'잔불',        c:1, t:'atk', v:[3,4],   d:v=>`피해 ${v} × 2회`, play:(g,v)=>{g.hitEnemy(v);g.hitEnemy(v)}},
-  mirror:  {nm:'거울막',      c:3, t:'def', v:[6,9],   d:v=>`방어도 ${v}. 이번 턴 방어도로 막은 피해를 되돌려준다`, play:(g,v)=>{g.gainBlock(v);g.b.reflect=true}},
-  step:    {nm:'그림자 걸음', c:0, t:'sha', v:[5,8],   d:v=>`방어도 ${v}. 그림자 +${v}`, play:(g,v)=>{g.gainBlock(v);g.addShadow(v)}},
-  kindle:  {nm:'불씨 나눔',   c:2, t:'uti', v:[2,3],   d:v=>`카드 ${v}장 뽑기`, play:(g,v)=>g.draw(v)},
-  devour:  {nm:'어둠 삼키기', c:0, t:'sha', v:[10,14], d:v=>`그림자 ${v} 소모 → 빛 +${v}. (그림자가 부족하면 있는 만큼)`, play:(g,v)=>{const x=Math.min(v,g.p.shadow);g.p.shadow-=x;g.healLight(x)}},
-  raise:   {nm:'등불 높이 들기', c:5, t:'uti', v:[3,5], d:v=>`이번 전투 동안 매 턴 시작 시 빛 +${v}. 소멸`, exhaust:true, play:(g,v)=>{g.b.regen+=v}},
-  wick:    {nm:'타오르는 심지', c:8, t:'atk', v:[24,32], d:v=>`피해 ${v}. 위험할 만큼 밝다`, play:(g,v)=>g.hitEnemy(v)},
-  eclipse: {nm:'일식',        c:0, t:'sha', v:[8,12],  d:v=>`그림자 +${v}. 적 방어도 제거. 소멸`, exhaust:true, play:(g,v)=>{g.addShadow(v);g.b.e.block=0}},
-  vow:     {nm:'꺼지지 않는 맹세', c:4, t:'def', v:[14,20], d:v=>`방어도 ${v}`, play:(g,v)=>g.gainBlock(v)},
-};
-const TYPE_NM = {atk:'공격',def:'수비',sha:'그림자',uti:'기술'};
-const REWARD_POOL = ['flash','ember','mirror','step','kindle','devour','raise','wick','eclipse','vow','release','trim','gaze'];
+{
+const ST = {str:'힘',int:'지능',cha:'매력',dex:'손재주',fai:'신앙',art:'감성'};
+const SC = {str:'#e8505b',int:'#4b5bdc',cha:'#ff7ab6',dex:'#22a893',fai:'#ffb020',art:'#9b5de5'};
+const XN = {gold:'돈',fame:'명성',inf:'악명',age:'나이'};
+const TIER = ['평범','숙련','명인','전설'];
 
-const RELICS = {
-  glass:   {ic:'🕯️', nm:'유리 심지', d:'전투 시작 시 빛 +6'},
-  mirror:  {ic:'🪞', nm:'검은 거울', d:'그림자 해방의 피해 +50%'},
-  firefly: {ic:'🫙', nm:'반딧불 병', d:'아무리 어두워도 적의 의도가 보인다'},
-  moth:    {ic:'🦋', nm:'나방 날개', d:'매 턴 첫 번째 공격 카드의 빛 비용 0'},
-  vessel:  {ic:'⚱️', nm:'그림자 그릇', d:'그림자 한도 +20'},
-  ash:     {ic:'🌋', nm:'따뜻한 재', d:'전투 승리 시 빛 +8'},
-};
-
-// 의도: [종류, 값, 횟수]
-const ENEMIES = {
-  moths:  {nm:'나방 떼',      art:'🦋', hp:20, pat:[['multi',2,3],['atk',5],['multi',2,4]]},
-  wax:    {nm:'밀랍 인형',    art:'🕴️', hp:26, pat:[['def',7],['atk',8],['atk',6]]},
-  hound:  {nm:'그을린 사냥개', art:'🐺', hp:24, pat:[['atk',7],['drain',5],['atk',10]]},
-  spider: {nm:'장막 거미',    art:'🕷️', hp:27, pat:[['veil'],['multi',3,3],['atk',7]]},
-  wisp:   {nm:'길 잃은 도깨비불', art:'👻', hp:22, pat:[['drain',4],['buff'],['atk',6]]},
-  knight: {nm:'촛농 기사',    art:'🛡️', hp:62, elite:true, pat:[['def',12],['atk',13],['buff'],['multi',5,3]]},
-  eater:  {nm:'빛 먹는 자',   art:'👁️', hp:54, elite:true, pat:[['veil'],['drain',9],['atk',12],['drain',7]]},
-  lord:   {nm:'밤의 군주',    art:'🌑', hp:175, boss:true, pat:[['veil'],['atk',14],['multi',4,4],['buff'],['drain',11],['def',16],['atk',20]]},
-};
-const NORMAL = ['moths','wax','hound','spider','wisp'];
-const ELITE = ['knight','eater'];
-
-const NODE = {
-  battle:{ic:'⚔️',nm:'전투'}, elite:{ic:'💀',nm:'정예'}, rest:{ic:'🔥',nm:'모닥불'},
-  shop:{ic:'🛢️',nm:'기름 상인'}, event:{ic:'❔',nm:'사건'}, boss:{ic:'🌑',nm:'밤의 군주'}
-};
-const FLOORS = 11;
-
-// ===================== 유틸 =====================
-const R = n => Math.floor(Math.random()*n);
-const pick = a => a[R(a.length)];
-const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]} return a };
-const $ = s => document.querySelector(s);
-function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-// 어둠이 짙을수록 글자가 지워진다
-function veil(text, amt, salt=''){
-  if(amt<=0) return text;
-  let h = hash(text+salt), out='';
-  for(const ch of text){
-    h = Math.imul(h ^ (h>>>15), 2246822507)>>>0;
-    out += (ch!==' ' && !/[0-9]/.test(ch) && (h%1000)/1000 < amt) ? '▒' : ch;
-  }
-  return out;
-}
-
-// ===================== 게임 상태 =====================
-let G;
-function newGame(){
-  G = {
-    p:{light:70, max:70, shadow:0, oil:20, deck:[], relics:[]},
-    floor:0, map:[], path:[], b:null, logs:[], won:false
-  };
-  ['strike','strike','strike','strike','guard','guard','guard','guard','gaze','trim','release']
-    .forEach(id=>G.p.deck.push({id,up:false}));
-  buildMap();
-  Object.assign(G, API);
-  showMap();
-}
-function buildMap(){
-  G.map=[];
-  for(let f=0; f<FLOORS; f++){
-    let nodes;
-    if(f===0) nodes=['battle','battle','event'];
-    else if(f===FLOORS-1) nodes=['boss'];
-    else if(f===FLOORS-2) nodes=['rest','rest','shop'];
-    else if(f===5) nodes=['rest', pick(['shop','event']), 'elite'];
-    else {
-      const pool = f<3 ? ['battle','battle','battle','event','shop'] : ['battle','battle','elite','event','shop','rest'];
-      nodes=[pick(pool),pick(pool),pick(pool)];
-    }
-    G.map.push(nodes);
-  }
-}
-const shadowCap = () => 40 + (G.hasRelic('vessel')?20:0);
-
-// 시야: 0=맑음, 1=흐림, 2=암흑
-function vision(){
-  let r = G.p.light / G.p.max;
-  if(G.b && G.b.veiled>0) r -= 0.25;
-  return r >= 0.5 ? 0 : r >= 0.25 ? 1 : 2;
-}
-const veilAmt = () => [0, 0.08, 0.32][vision()];
-
-const API = {
-  hasRelic(id){ return G.p.relics.includes(id) },
-  log(s){ G.logs.unshift(s); if(G.logs.length>40) G.logs.pop() },
-  healLight(v){ const before=G.p.light; G.p.light=Math.min(G.p.max, G.p.light+v); floatText('+'+(G.p.light-before),'var(--light)','#hud') },
-  addShadow(v){ G.p.shadow += v },
-  gainBlock(v){ G.b.block += v },
-  draw(n){
-    const b=G.b;
-    for(let i=0;i<n;i++){
-      if(!b.drawPile.length){ if(!b.discard.length) break; b.drawPile=shuffle(b.discard); b.discard=[] }
-      b.hand.push(b.drawPile.pop());
-    }
-  },
-  hitEnemy(v){
-    const e=G.b.e; v=Math.max(0,Math.round(v));
-    const blocked=Math.min(e.block,v); e.block-=blocked; const dmg=v-blocked;
-    e.hp=Math.max(0,e.hp-dmg);
-    floatText(dmg>0?'-'+dmg:'막힘', dmg>0?'var(--red)':'var(--blue)', '#eart');
-    const el=$('#eart'); if(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),150)}
-  },
-};
-
-function floatText(t,color,sel){
-  const el=$(sel); if(!el) return;
-  const r=el.getBoundingClientRect();
-  const f=document.createElement('div'); f.className='float'; f.textContent=t; f.style.color=color;
-  f.style.left=(r.left+r.width/2-20+R(30))+'px'; f.style.top=(r.top+r.height/2-10)+'px';
-  document.body.appendChild(f); setTimeout(()=>f.remove(),900);
-}
-
-// ===================== 렌더: HUD/어둠 =====================
-function renderHUD(){
-  const h=$('#hud'); h.style.display='flex';
-  const p=G.p, cap=shadowCap();
-  h.innerHTML = `
-    <div class="stat">🔥 <div class="bar light"><i style="width:${p.light/p.max*100}%"></i><b>빛 ${p.light} / ${p.max}</b></div></div>
-    <div class="stat">🌑 <div class="bar shadow"><i style="width:${Math.min(100,p.shadow/cap*100)}%"></i><b>그림자 ${p.shadow} / ${cap}</b></div></div>
-    <div class="stat">🛢️ 기름 ${p.oil}</div>
-    <div class="stat">🗺️ ${Math.min(G.floor+1,FLOORS)}층 / ${FLOORS}</div>
-    <div class="stat">🂠 덱 ${p.deck.length}</div>
-    <div class="relics">${p.relics.map(r=>`<span class="relic" title="${RELICS[r].nm}: ${RELICS[r].d}">${RELICS[r].ic}</span>`).join('')}</div>`;
-  const vis=vision();
-  const ratio = G.p.light/G.p.max - (G.b&&G.b.veiled>0?0.25:0);
-  const a = Math.max(0, Math.min(0.92, (0.75-ratio)*1.25));
-  const rad = 25 + Math.max(0,ratio)*70;
-  $('#dark').style.background = `radial-gradient(circle at 50% 55%, rgba(0,0,0,0) ${rad}%, rgba(0,0,0,${a}) ${rad+30}%)`;
-  document.body.classList.toggle('flicker', vis===2);
-}
-
-// ===================== 지도 =====================
-function showMap(){
-  G.b=null; renderHUD();
-  const vis=vision();
-  let html=`<div class="panel"><h2>어둠의 탑</h2><p class="muted" style="margin:6px 0 0">위로 올라가 <b>밤의 군주</b>를 쓰러뜨리세요. 빛이 약하면(<b>${vis===2?'지금처럼 ':''}25% 미만</b>) 앞길이 보이지 않습니다.</p></div><div class="panel map">`;
-  G.map.forEach((nodes,f)=>{
-    html+=`<div class="floor"><span class="fl">${f+1}층</span>`;
-    nodes.forEach((n,i)=>{
-      const isNext=f===G.floor, done=f<G.floor, chosen=G.path[f]===i;
-      const hidden = f>G.floor && (vis===2 || (vis===1 && f>G.floor+1)) && n!=='boss';
-      const nd=NODE[n];
-      html+=`<button class="node ${done?'done':''} ${chosen?'cur':''}" ${isNext?`onclick="enterNode(${i})"`:'disabled'}>
-        <span class="ic">${hidden?'❓':nd.ic}</span>${hidden?'???':nd.nm}</button>`;
-    });
-    html+=`</div>`;
-  });
-  html+=`</div><div class="row"><button onclick="showDeck()">덱 보기</button></div>`;
-  $('#main').innerHTML=html;
-}
-function enterNode(i){
-  G.path[G.floor]=i;
-  const n=G.map[G.floor][i];
-  if(n==='battle') startBattle(pick(NORMAL));
-  else if(n==='elite') startBattle(pick(ELITE));
-  else if(n==='boss') startBattle('lord');
-  else if(n==='rest') showRest();
-  else if(n==='shop') showShop();
-  else showEvent();
-}
-function advance(){ G.floor++; showMap(); }
-
-function showDeck(back='showMap'){
-  renderHUD();
-  $('#main').innerHTML=`<div class="panel"><h2>덱 (${G.p.deck.length}장)</h2></div>
-    <div class="hand">${G.p.deck.map(c=>cardHTML(c,0)).join('')}</div>
-    <div class="row" style="justify-content:center"><button onclick="${back}()">돌아가기</button></div>`;
-}
-
-// ===================== 카드 =====================
-function cardVal(c){ return CARDS[c.id].v[c.up?1:0] }
-function cardCost(c){
-  let cost=CARDS[c.id].c;
-  if(G.b && G.hasRelic('moth') && CARDS[c.id].t==='atk' && !G.b.mothUsed) cost=0;
-  return cost;
-}
-function cardHTML(c, amt, attrs=''){
-  const C=CARDS[c.id], cost=cardCost(c);
-  return `<button class="card ${C.t} ${c.up?'up':''}" ${attrs}>
-    <span class="cost ${cost===0?'zero':''}">${cost}</span>
-    <span class="nm">${C.nm}${c.up?'+':''}</span>
-    <span class="ty">${TYPE_NM[C.t]}${C.exhaust?' · 소멸':''}</span>
-    <span class="ds">${veil(C.d(cardVal(c)), amt, c.id)}</span></button>`;
-}
-
-// ===================== 전투 =====================
-function startBattle(id){
-  const E=ENEMIES[id];
-  const scale = 1 + G.floor*0.1;
-  const hp = E.boss ? E.hp : Math.round(E.hp*scale);
-  G.b = {
-    id, e:{...E, hp, maxhp:hp, block:0, str:0, weak:0, step:R(E.pat.length)},
-    drawPile:shuffle(G.p.deck.map(c=>({...c}))), discard:[], hand:[], exhaust:[],
-    block:0, turn:0, reveal:false, reflect:false, regen:0, veiled:0, mothUsed:false
-  };
-  if(E.boss) G.b.e.step=0;
-  G.logs=[`${E.nm}이(가) 어둠에서 나타났다.`];
-  if(G.hasRelic('glass')) G.healLight(6);
-  startTurn();
-}
-function startTurn(){
-  const b=G.b; b.turn++; b.block=0; b.reveal=false; b.reflect=false; b.mothUsed=false;
-  if(b.regen) { G.healLight(b.regen); G.log(`등불이 빛을 더한다 (+${b.regen})`) }
-  G.draw(5);
-  renderBattle();
-}
-function intentOf(e){ return e.pat[e.step % e.pat.length] }
-function intentText(e, vis){
-  const it=intentOf(e), [k,v,n]=it;
-  const atk = x => Math.max(0, Math.floor((x+e.str) * (e.weak>0?0.6:1)));
-  const full = {
-    atk:`⚔️ 공격 ${atk(v)}`, multi:`⚔️ 공격 ${atk(v)} × ${n}`, def:`🛡️ 방어 ${v}`,
-    drain:`🩸 빛 흡수 ${atk(v)}`, buff:`💪 힘 +2`, veil:`🌫️ 장막 (시야 악화 2턴)`
-  }[k];
-  if(vis===0) return full;
-  if(vis===1) return full.split(' ')[0]+' ?';
-  return '❓ 알 수 없음';
-}
-function renderBattle(){
-  renderHUD();
-  const b=G.b, e=b.e;
-  let vis=vision();
-  const intentVis = (b.reveal||G.hasRelic('firefly')) ? 0 : vis;
-  const amt=veilAmt();
-  const hpTxt = vis===0 ? `${e.hp} / ${e.maxhp}` : vis===1 ? `약 ${Math.round(e.hp/e.maxhp*10)*10}%` : '???';
-  const tags=[];
-  if(e.block) tags.push(`🛡️ ${e.block}`);
-  if(e.str) tags.push(`💪 힘 ${e.str}`);
-  if(e.weak) tags.push(`🥀 약화 ${e.weak}`);
-  const ptags=[];
-  if(b.block) ptags.push(`🛡️ 방어도 ${b.block}`);
-  if(b.reflect) ptags.push(`🪞 반사`);
-  if(b.regen) ptags.push(`🕯️ 매 턴 +${b.regen}`);
-  if(b.veiled) ptags.push(`🌫️ 장막 ${b.veiled}턴`);
-  if(b.reveal) ptags.push(`👁️ 응시 중`);
-  const over = G.p.shadow >= shadowCap();
-  $('#main').innerHTML = `
-    <div class="panel enemy">
-      <div class="intent">${intentText(e,intentVis)}</div>
-      <div class="art" id="eart">${vis===2?'<span style="opacity:.35">'+e.art+'</span>':e.art}</div>
-      <div><b>${veil(e.nm,amt,'n')}</b>${e.elite?' <span class="muted">[정예]</span>':''}${e.boss?' <span class="muted">[보스]</span>':''}</div>
-      <div class="bar ehp" style="width:220px">${vis<2?`<i style="width:${e.hp/e.maxhp*100}%"></i>`:''}<b>${hpTxt}</b></div>
-      <div class="tags">${tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
-    </div>
-    <div class="playerbox">
-      <div class="tags">${ptags.map(t=>`<span class="tag">${t}</span>`).join('') || '<span class="muted" style="font-size:12px">등불지기</span>'}</div>
-      ${over?'<span class="tag" style="color:var(--shadow);border-color:var(--shadow)">⚠️ 그림자가 넘친다 — 턴 종료 시 폭주!</span>':''}
-    </div>
-    <div class="hand">${b.hand.map((c,i)=>{
-      const cost=cardCost(c);
-      const can = G.p.light > cost;
-      return cardHTML(c, amt, `onclick="playCard(${i})" ${can?'':'disabled title="빛이 부족합니다 (빛이 0이 되면 죽습니다)"'}`);
-    }).join('')}</div>
-    <div class="row" style="justify-content:center">
-      <button class="primary" onclick="endTurn()">턴 종료 <kbd>E</kbd></button>
-      <span class="muted" style="font-size:12px">뽑을 카드 ${b.drawPile.length} · 버린 카드 ${b.discard.length}</span>
-    </div>
-    <div class="panel log">${G.logs.slice(0,8).map(l=>`<div>${veil(l,amt*0.6,'l')}</div>`).join('')}</div>`;
-}
-function playCard(i){
-  const b=G.b, c=b.hand[i], C=CARDS[c.id], cost=cardCost(c);
-  if(G.p.light<=cost) return;
-  if(C.t==='atk' && G.hasRelic('moth')) b.mothUsed=true;
-  G.p.light -= cost;
-  if(cost>0) G.addShadow(cost);       // 태운 빛은 그림자가 된다
-  b.hand.splice(i,1);
-  C.play(G, cardVal(c));
-  (C.exhaust?b.exhaust:b.discard).push(c);
-  G.log(`${C.nm}${c.up?'+':''} 사용${cost?` (빛 -${cost})`:''}`);
-  if(b.e.hp<=0) return winBattle();
-  renderBattle();
-}
-function endTurn(){
-  const b=G.b, e=b.e;
-  b.discard.push(...b.hand); b.hand=[];
-  // 그림자 폭주
-  if(G.p.shadow >= shadowCap()){
-    G.p.shadow -= 25; G.p.light -= 12;
-    G.log('그림자가 폭주하여 당신을 할퀸다! (빛 -12)');
-    document.body.classList.add('shake'); setTimeout(()=>document.body.classList.remove('shake'),300);
-    if(G.p.light<=0) return lose('자신의 그림자에 삼켜졌다');
-  }
-  // 적 행동
-  e.block=0;
-  const [k,v,n]=intentOf(e);
-  const atk = x => Math.max(0, Math.floor((x+e.str)*(e.weak>0?0.6:1)));
-  const hitPlayer = dmg => {
-    const blocked=Math.min(b.block,dmg); b.block-=blocked; const real=dmg-blocked;
-    if(b.reflect && blocked>0){ G.hitEnemy(blocked); G.log(`거울막이 ${blocked} 피해를 되돌렸다`) }
-    G.p.light -= real; if(real>0) floatText('-'+real,'var(--red)','#hud');
-    return real;
-  };
-  if(k==='atk'){ const r=hitPlayer(atk(v)); G.log(`${e.nm}의 공격: 빛 -${r}`) }
-  else if(k==='multi'){ let t=0; for(let i=0;i<n;i++) t+=hitPlayer(atk(v)); G.log(`${e.nm}의 연속 공격: 빛 -${t}`) }
-  else if(k==='def'){ e.block+=v; G.log(`${e.nm}이(가) 방어 태세를 취했다 (+${v})`) }
-  else if(k==='drain'){ const r=hitPlayer(atk(v)); e.hp=Math.min(e.maxhp,e.hp+r); G.log(`${e.nm}이(가) 빛을 빨아들였다: 빛 -${r}`) }
-  else if(k==='buff'){ e.str+=2; G.log(`${e.nm}이(가) 힘을 모은다 (힘 +2)`) }
-  else if(k==='veil'){ b.veiled=2; G.log(`${e.nm}이(가) 장막을 드리웠다. 앞이 흐려진다…`) }
-  if(e.hp<=0) return winBattle();
-  if(G.p.light<=0) return lose(`${e.nm}에게 빛을 모두 빼앗겼다`);
-  if(e.weak>0) e.weak--;
-  if(b.veiled>0 && k!=='veil') b.veiled--;
-  e.step++;
-  startTurn();
-}
-document.addEventListener('keydown',ev=>{ if((ev.key==='e'||ev.key==='E') && G && G.b && G.b.e.hp>0 && $('#main .hand')) endTurn() });
-
-function winBattle(){
-  const e=G.b.e; G.b=null;
-  if(G.hasRelic('ash')) G.healLight(8);
-  if(e.boss){ G.won=true; return endScreen(true) }
-  const oil = e.elite ? 35+R(15) : 12+R(10);
-  G.p.oil += oil;
-  // 전투 후 그림자는 절반만 남는다
-  G.p.shadow = Math.floor(G.p.shadow/2);
-  let relic=null;
-  if(e.elite){ const left=Object.keys(RELICS).filter(r=>!G.p.relics.includes(r)); if(left.length){ relic=pick(left); G.p.relics.push(relic) } }
-  const choices = shuffle([...REWARD_POOL]).slice(0,3).map(id=>({id,up:Math.random()<0.12+G.floor*0.02}));
-  renderHUD();
-  $('#main').innerHTML=`<div class="panel center"><h2>${e.nm} 격퇴!</h2>
-    <p>🛢️ 기름 +${oil}${relic?`<br>유물 획득: ${RELICS[relic].ic} <b>${RELICS[relic].nm}</b> — ${RELICS[relic].d}`:''}<br><span class="muted">남은 그림자는 절반으로 줄어든다.</span></p>
-    <p>기억 하나를 덱에 더하세요:</p></div>
-    <div class="hand">${choices.map((c,i)=>cardHTML(c,0,`onclick='takeCard(${JSON.stringify(c)})'`)).join('')}</div>
-    <div class="row" style="justify-content:center"><button onclick="advance()">건너뛰기</button></div>`;
-}
-function takeCard(c){ G.p.deck.push(c); advance() }
-
-// ===================== 모닥불 =====================
-function showRest(){
-  renderHUD();
-  const heal=Math.round(G.p.max*0.35);
-  $('#main').innerHTML=`<div class="panel center"><h2>🔥 모닥불</h2>
-    <p>꺼져가는 모닥불이 있다. 무엇을 하겠는가?</p>
-    <div class="row" style="justify-content:center">
-      <button class="primary" onclick="G.healLight(${heal});G.p.shadow=0;advance()">불을 쬔다 (빛 +${heal}, 그림자 정화)</button>
-      <button onclick="showUpgrade()">심지를 다듬는다 (카드 강화)</button>
-      <button onclick="G.p.max+=6;G.p.light+=6;advance()">불씨를 삼킨다 (최대 빛 +6)</button>
-    </div></div>`;
-}
-function showUpgrade(){
-  const list=G.p.deck.map((c,i)=>[c,i]).filter(([c])=>!c.up);
-  $('#main').innerHTML=`<div class="panel center"><h2>강화할 카드를 고르세요</h2></div>
-    <div class="hand">${list.map(([c,i])=>cardHTML({...c,up:true},0,`onclick="G.p.deck[${i}].up=true;advance()"`)).join('')}</div>
-    <div class="row" style="justify-content:center"><button onclick="showRest()">취소</button></div>`;
-}
-
-// ===================== 상점 =====================
-function showShop(){
-  renderHUD();
-  if(!G.shop || G.shop.floor!==G.floor){
-    const relicLeft=Object.keys(RELICS).filter(r=>!G.p.relics.includes(r));
-    G.shop={floor:G.floor, cards:shuffle([...REWARD_POOL]).slice(0,4).map(id=>({id,up:false,price:25+R(25),sold:false})),
-      relic: relicLeft.length?pick(relicLeft):null, relicSold:false, removeUsed:false};
-  }
-  const s=G.shop, oil=G.p.oil;
-  $('#main').innerHTML=`<div class="panel center"><h2>🛢️ 기름 상인</h2>
-    <p class="muted">"빛은 팔지 않아. 하지만 빛을 오래 태울 방법은 팔지."</p></div>
-    <div class="hand">${s.cards.map((c,i)=>`<div class="center" style="gap:6px">${cardHTML(c,0,`onclick="buyCard(${i})" ${c.sold||oil<c.price?'disabled':''}`)}<span>${c.sold?'판매됨':'🛢️ '+c.price}</span></div>`).join('')}</div>
-    <div class="panel row" style="justify-content:center">
-      ${s.relic?`<button onclick="buyRelic()" ${s.relicSold||oil<75?'disabled':''}>${RELICS[s.relic].ic} ${RELICS[s.relic].nm} — ${RELICS[s.relic].d} (🛢️ 75)</button>`:''}
-      <button onclick="G.p.oil-=30;G.healLight(25);showShop()" ${oil<30||G.p.light>=G.p.max?'disabled':''}>등잔에 기름 붓기: 빛 +25 (🛢️ 30)</button>
-      <button onclick="showRemove()" ${s.removeUsed||oil<50?'disabled':''}>기억 하나 지우기 (🛢️ 50)</button>
-      <button class="primary" onclick="advance()">떠난다</button>
-    </div>`;
-}
-function buyCard(i){ const c=G.shop.cards[i]; if(c.sold||G.p.oil<c.price) return; G.p.oil-=c.price; c.sold=true; G.p.deck.push({id:c.id,up:false}); showShop() }
-function buyRelic(){ G.p.oil-=75; G.p.relics.push(G.shop.relic); G.shop.relicSold=true; showShop() }
-function showRemove(back){
-  $('#main').innerHTML=`<div class="panel center"><h2>지울 기억을 고르세요</h2>${G.p.deck.length<=5?'<p class="muted">덱은 최소 5장이 필요해 더 지울 수 없습니다.</p>':''}</div>
-    <div class="hand">${G.p.deck.map((c,i)=>cardHTML(c,0,`onclick="removeCard(${i},${back?1:0})"`)).join('')}</div>
-    <div class="row" style="justify-content:center"><button onclick="${back?'advance':'showShop'}()">취소</button></div>`;
-}
-function removeCard(i,fromEvent){
-  if(G.p.deck.length<=5) return;
-  G.p.deck.splice(i,1);
-  if(fromEvent) advance(); else { G.p.oil-=50; G.shop.removeUsed=true; showShop() }
-}
-
-// ===================== 사건 =====================
-const EVENTS = [
-  {t:'속삭이는 거울', d:'거울 속의 당신이 웃는다. "내게 빛을 조금 나눠주면, 어둠을 다루는 법을 알려주지."',
-   o:[['최대 빛 -8, [그림자 해방+] 획득',()=>{G.p.max-=8;G.p.light=Math.min(G.p.light,G.p.max);G.p.deck.push({id:'release',up:true})}],
-      ['거울을 깨뜨린다 (빛 -5, 기름 +25)',()=>{G.p.light=Math.max(1,G.p.light-5);G.p.oil+=25}],
-      ['지나친다',()=>{}]]},
-  {t:'떠도는 기름장수', d:'등이 굽은 노인이 낡은 통을 두드린다. "네 빛, 아주 맛있어 보이는군."',
-   o:[['빛 15를 판다 (기름 +45)',()=>{G.p.light=Math.max(1,G.p.light-15);G.p.oil+=45}],
-      ['기름 20으로 빛 +20',()=>{if(G.p.oil>=20){G.p.oil-=20;G.healLight(20)}}],
-      ['무시한다',()=>{}]]},
-  {t:'잊힌 제단', d:'제단 위에 아무것도 적히지 않은 비석이 있다. 기억 하나를 묻으면 마음이 가벼워질 것 같다.',
-   o:[['기억 하나를 묻는다 (카드 제거)',()=>'remove'],['기도한다 (빛 +12)',()=>G.healLight(12)]]},
-  {t:'꺼진 등불의 영혼', d:'당신보다 먼저 올라온 등불지기의 잔해다. 그의 등잔에 아직 온기가 남아 있다.',
-   o:[['등잔을 취한다 (최대 빛 +10, 그림자 +20)',()=>{G.p.max+=10;G.p.light+=10;G.p.shadow+=20}],
-      ['명복을 빈다 (무작위 카드 하나 강화)',()=>{const l=G.p.deck.filter(c=>!c.up);if(l.length)pick(l).up=true}]]},
-  {t:'그림자 웅덩이', d:'바닥에 고인 검은 물이 당신의 그림자를 부른다.',
-   o:[['그림자를 담근다 (그림자 0, 빛 +10)',()=>{G.p.shadow=0;G.healLight(10)}],
-      ['손을 넣는다 (50%: 유물 / 50%: 빛 -15)',()=>{if(Math.random()<.5){const l=Object.keys(RELICS).filter(r=>!G.p.relics.includes(r));if(l.length)G.p.relics.push(pick(l))}else G.p.light=Math.max(1,G.p.light-15)}],
-      ['물러난다',()=>{}]]},
+// [id, 이름, 아이콘, 등급, 분야, 조건, 선행 직업(하나라도), 연봉, 성장, 위험도, 설명]
+const RAW = [
+ ['farmer','농부','🌾',0,'자연',{age:14},[],30,{str:1,joy:1},1,'땅을 일구며 계절을 산다'],
+ ['fisher','어부','🎣',0,'자연',{age:14},[],35,{str:1,dex:1},2,'새벽 바다에 그물을 던진다'],
+ ['shepherd','양치기','🐑',0,'자연',{age:12},[],22,{fai:1,joy:2},1,'언덕 위에서 별을 세는 일'],
+ ['miner','광부','⛏️',0,'공예',{age:15,str:12},[],55,{str:2},4,'어두운 갱도 속 은빛 광맥'],
+ ['server','여관 종업원','🍺',0,'사교',{age:14},[],30,{cha:2},1,'온갖 소문이 지나가는 자리'],
+ ['pickpocket','소매치기','🫳',0,'범죄',{age:12,dex:15},[],45,{dex:2,inf:1},3,'시장 인파 속의 가벼운 손'],
+ ['soldier','병사','🛡️',0,'전투',{age:16,str:15},[],45,{str:2,fame:1},3,'성벽을 지키는 창 한 자루'],
+ ['acolyte','복사','🕯️',0,'신앙',{age:12,fai:12},[],20,{fai:2,joy:1},0,'신전의 촛불을 밝히는 아이'],
+ ['appmage','마법 견습생','✨',0,'마법',{age:12,int:20},[],10,{int:3},1,'스승의 책장을 정리하며 주문을 훔쳐 배운다'],
+ ['busker','거리 악사','🪕',0,'예술',{age:12,art:15},[],20,{art:2,cha:1},0,'광장 분수 앞의 작은 무대'],
+ ['peddler','행상인','🎒',0,'상업',{age:14,cha:10},[],40,{cha:1,int:1},1,'마을과 마을을 잇는 등짐'],
+ ['scribe','서기','📜',0,'학문',{age:14,int:20},[],35,{int:2},0,'남의 말을 깨끗이 옮겨 적는 일'],
+ ['appsmith','견습 대장장이','🔨',0,'공예',{age:13,str:10,dex:10},[],30,{str:1,dex:2},2,'풀무질부터 배운다'],
+ ['herbalist','약초꾼','🌿',0,'자연',{age:13,int:10},[],30,{int:1,dex:1},1,'숲의 풀 이름을 모두 안다'],
+ ['hunter','사냥꾼','🦌',0,'자연',{age:14,dex:15},[],35,{dex:2,str:1},3,'숲의 발자국을 읽는다'],
+ ['carpenter','목수','🪚',0,'공예',{age:15,dex:15},[],40,{dex:2,str:1},2,'나무 냄새가 밴 손'],
+ ['tailor','재봉사','🧵',0,'공예',{age:14,dex:15},[],35,{dex:2,art:1},0,'한 땀 한 땀 옷을 짓는다'],
+ ['cook','요리사','🍳',0,'공예',{age:14},[],35,{dex:1,art:1,cha:1},1,'뜨거운 불 앞의 마법'],
+ ['sailor','선원','⚓',0,'모험',{age:15,str:12},[],40,{str:1,dex:1},3,'짠바람과 밧줄의 삶'],
+ ['squire','견습 기사','🐴',0,'전투',{age:13,str:20,cha:15},[],25,{str:2,cha:1},2,'기사의 말과 갑옷을 돌본다'],
+ ['gardener','정원사','🌷',0,'자연',{age:14,art:10},[],30,{art:1,joy:2},0,'귀족 저택의 장미를 가꾼다'],
+ ['courier','전령','📯',0,'모험',{age:14,dex:12},[],35,{dex:1,str:1},2,'왕국의 소식을 달려 나른다'],
+ ['knight','기사','⚔️',1,'전투',{age:18,str:45,cha:30,fai:15},['squire','soldier'],130,{str:2,cha:1,fame:2},3,'왕과 백성을 지키는 맹세의 검'],
+ ['merc','용병','🗡️',1,'전투',{age:17,str:40},['soldier','hunter','sailor'],160,{str:2,inf:1},5,'돈을 받는 만큼 싸운다'],
+ ['archer','궁수','🎯',1,'전투',{age:16,dex:45},['hunter','soldier'],95,{dex:2,fame:1},3,'백 걸음 밖의 사과를 꿰뚫는다'],
+ ['monk','무도승','🥋',1,'신앙',{age:16,str:35,fai:35},['acolyte','shepherd'],30,{str:2,fai:2,joy:1},2,'맨손과 고요한 마음'],
+ ['mage','마법사','🔮',1,'마법',{age:17,int:50},['appmage'],130,{int:3,fame:1},2,'불꽃과 서리를 손끝에 부린다'],
+ ['priest','사제','⛪',1,'신앙',{age:18,fai:45,cha:25},['acolyte'],70,{fai:2,cha:1,fame:1,joy:1},0,'고해를 듣고 축복을 내린다'],
+ ['bard','음유시인','🎻',1,'예술',{age:16,art:45,cha:35},['busker'],75,{art:2,cha:2,fame:2},1,'노래로 역사를 기록한다'],
+ ['painter','화가','🎨',1,'예술',{age:16,art:50,dex:30},[],60,{art:3,fame:1},0,'빛과 그림자를 캔버스에 붙잡는다'],
+ ['writer','작가','✒️',1,'예술',{age:18,art:40,int:40},['scribe'],60,{art:2,int:2,fame:1},0,'이야기를 팔아 빵을 산다'],
+ ['merchant','상인','💰',1,'상업',{age:18,cha:35,int:35},['peddler','server'],190,{cha:1,int:1},1,'싸게 사서 멀리 판다'],
+ ['smith','대장장이','⚒️',1,'공예',{age:18,str:35,dex:45},['appsmith','miner'],120,{str:1,dex:2,fame:1},2,'쇠를 두드려 이름을 새긴다'],
+ ['alchemist','연금술사','⚗️',1,'마법',{age:18,int:45,dex:30},['herbalist','appmage'],110,{int:2,dex:1},3,'납을 금으로… 아직은 연습 중'],
+ ['healer','치유사','🩺',1,'신앙',{age:18,int:40,fai:30},['herbalist','acolyte'],120,{int:1,fai:2,fame:1,joy:1},1,'열병과 상처를 다스린다'],
+ ['scholar','학자','📚',1,'학문',{age:18,int:55},['scribe','appmage'],85,{int:3,fame:1},0,'도서관 먼지 속의 진리'],
+ ['thief','도둑','🥷',1,'범죄',{age:16,dex:45},['pickpocket'],170,{dex:2,inf:2},4,'잠긴 문은 초대장일 뿐'],
+ ['ranger','레인저','🌲',1,'자연',{age:17,dex:40,str:35},['hunter','courier'],75,{dex:2,str:1,fame:1},3,'국경 숲의 파수꾼'],
+ ['druid','드루이드','🍃',1,'마법',{age:17,fai:35,int:35},['herbalist','shepherd','gardener'],40,{fai:2,int:2,joy:1},1,'숲과 짐승의 말을 듣는다'],
+ ['captain','선장','🧭',1,'모험',{age:22,cha:35,str:35},['sailor','fisher'],210,{cha:1,str:1,fame:1},3,'배와 선원의 운명을 쥔다'],
+ ['architect','건축가','🏛️',1,'공예',{age:20,int:45,dex:40},['carpenter'],170,{int:2,dex:1,fame:1},1,'도시의 스카이라인을 그린다'],
+ ['chef','궁정 요리사','🍰',1,'공예',{age:20,dex:40,art:40},['cook'],140,{dex:1,art:2,fame:1},1,'왕의 식탁을 책임진다'],
+ ['dancer','무용수','💃',1,'예술',{age:15,dex:40,cha:45},['busker','server'],75,{dex:2,cha:2,fame:2},1,'무대 위의 바람'],
+ ['jester','광대','🤡',1,'예술',{age:15,cha:40,dex:30},['busker','server'],55,{cha:2,joy:3,fame:1},0,'왕에게 진실을 말할 수 있는 유일한 사람'],
+ ['gambler','도박사','🎲',1,'범죄',{age:18,cha:30,int:25},['server','pickpocket','peddler'],0,{cha:1,inf:1},1,'운명은 주사위 위에 (수입이 들쭉날쭉)'],
+ ['explorer','탐험가','🗺️',1,'모험',{age:18,str:35,dex:30,int:30},['courier','sailor','ranger'],60,{str:1,int:1,fame:3},5,'지도의 빈칸을 메운다'],
+ ['inventor','발명가','⚙️',1,'학문',{age:18,int:55,dex:45},['appsmith','carpenter','scholar'],60,{int:2,dex:2,fame:2},2,'세상에 없던 톱니를 맞춘다'],
+ ['astrologer','점성술사','🔭',1,'마법',{age:18,int:45,fai:30},['scholar','shepherd','appmage'],65,{int:2,fai:1},0,'별자리에서 내일을 읽는다'],
+ ['guard','경비대장','🏰',1,'전투',{age:20,str:40,cha:30},['soldier'],110,{str:1,cha:2,fame:1},2,'도시의 밤을 지킨다'],
+ ['forger','위조범','🖋️',1,'범죄',{age:18,dex:45,art:35},['scribe','pickpocket','tailor'],180,{dex:2,art:1,inf:2},4,'왕의 인장도 하룻밤이면'],
+ ['beastmaster','조련사','🦅',1,'자연',{age:16,cha:35,dex:35},['shepherd','hunter','farmer'],70,{cha:2,dex:1,joy:1},3,'매와 늑대가 이름을 부르면 온다'],
+ ['tutor','가정교사','🎓',1,'학문',{age:20,int:45,cha:35},['scribe','acolyte'],90,{int:1,cha:2},0,'귀족 자제의 미래를 빚는다'],
+ ['paladin','성기사','🌟',2,'전투',{age:24,str:60,fai:60},['knight','priest','monk'],260,{str:2,fai:2,fame:4},3,'신의 빛을 두른 검'],
+ ['swordmaster','검성','🌀',2,'전투',{age:25,str:75,dex:60},['knight','merc','monk'],220,{str:2,dex:2,fame:5},3,'한 번 휘두르면 바람이 갈라진다'],
+ ['marksman','신궁','🏹',2,'전투',{age:22,dex:80},['archer','ranger'],190,{dex:2,fame:3},2,'달 그림자의 깃털도 맞힌다'],
+ ['archmage','대마법사','🧙',2,'마법',{age:30,int:80},['mage'],420,{int:3,fame:5},2,'탑 꼭대기에서 폭풍을 부른다'],
+ ['necro','네크로맨서','💀',2,'마법',{age:25,int:65,inf:20},['mage','alchemist'],260,{int:2,inf:4},4,'죽음과 계약한 자'],
+ ['summoner','소환사','🐉',2,'마법',{age:25,int:65,fai:40},['mage','druid','beastmaster'],260,{int:2,fai:1,fame:3},3,'다른 세계의 문을 연다'],
+ ['spellblade','마검사','⚡',2,'전투',{age:24,str:55,int:55},['mage','knight','merc'],300,{str:2,int:2,fame:4},3,'검에 주문을 새긴 자'],
+ ['bishop','대주교','✝️',2,'신앙',{age:35,fai:80,cha:55,fame:40},['priest'],300,{fai:2,cha:1,fame:3},0,'수만 신도의 목자'],
+ ['saintly','성자','😇',2,'신앙',{age:25,fai:75,cha:50},['healer','priest','monk'],150,{fai:3,fame:5,joy:2},1,'손길이 닿으면 병이 낫는다는 소문'],
+ ['maestro','궁정 악장','🎼',2,'예술',{age:25,art:75,cha:55},['bard'],300,{art:2,cha:1,fame:4},0,'왕국의 모든 축제가 그의 곡으로 시작된다'],
+ ['master','거장 화가','🖼️',2,'예술',{age:25,art:80},['painter'],350,{art:2,fame:5},0,'한 점에 성 하나 값'],
+ ['novelist','대문호','📖',2,'예술',{age:30,art:70,int:65},['writer'],300,{art:2,int:1,fame:5},0,'모든 아이가 그의 이야기를 안다'],
+ ['tycoon','상단주','🏦',2,'상업',{age:28,cha:55,int:55,gold:3000},['merchant','captain'],800,{cha:1,int:1,fame:2},1,'대륙을 잇는 수백 대의 마차'],
+ ['banker','은행가','💎',2,'상업',{age:28,int:65,gold:2000},['merchant','scholar','gambler'],600,{int:2,fame:1},0,'왕들도 그에게 돈을 빌린다'],
+ ['mastersmith','명장','🔥',2,'공예',{age:28,dex:75,str:55},['smith'],400,{dex:2,str:1,fame:3},2,'그가 벼린 검에는 이름이 붙는다'],
+ ['assassin','암살자','🗝️',2,'범죄',{age:22,dex:75,inf:30},['thief','merc'],500,{dex:2,inf:4},6,'그림자 속의 계약'],
+ ['guildboss','도적 길드장','🎭',2,'범죄',{age:28,cha:50,dex:60,inf:40},['thief','forger','gambler'],700,{cha:2,inf:3},4,'도시의 밑바닥을 다스린다'],
+ ['pirate','해적 선장','🏴‍☠️',2,'범죄',{age:25,str:55,cha:45,inf:20},['captain','merc','sailor'],600,{str:1,cha:1,inf:3,fame:2},5,'일곱 바다의 공포'],
+ ['professor','학술원 교수','🏫',2,'학문',{age:30,int:80},['scholar','tutor'],300,{int:2,fame:3},0,'왕립 학술원의 종신 석좌'],
+ ['archdruid','대드루이드','🌳',2,'자연',{age:30,fai:65,int:60},['druid'],100,{fai:2,int:2,fame:3,joy:2},1,'숲 전체가 그의 몸이다'],
+ ['grandalch','대연금술사','🧪',2,'마법',{age:28,int:75,dex:55},['alchemist'],420,{int:2,dex:1,fame:3},3,'진짜로 금을 만들었다는 소문'],
+ ['royalarch','왕실 건축가','🕍',2,'공예',{age:30,int:65,dex:65,fame:30},['architect'],450,{int:1,dex:1,fame:4},0,'대성당의 첨탑을 세운다'],
+ ['prima','전설의 무용수','🩰',2,'예술',{age:20,dex:70,cha:70},['dancer'],300,{dex:1,cha:2,fame:5},1,'그가 춤추면 극장이 멈춘다'],
+ ['navigator','대항해가','⛵',2,'모험',{age:25,str:55,int:50,fame:50},['explorer','captain'],250,{int:1,str:1,fame:5},4,'세상의 끝을 본 사람'],
+ ['noble','귀족','🎩',2,'사교',{age:25,cha:60,fame:50,gold:5000},[],500,{cha:2,fame:2,joy:1},0,'작위와 영지를 산 평민 출신'],
+ ['general','장군','🎖️',2,'전투',{age:30,str:65,int:50,cha:50,fame:40},['knight','merc','guard'],500,{int:1,cha:1,fame:4},3,'만 명의 병사가 그의 깃발을 따른다'],
+ ['oracle','신탁자','🌙',2,'마법',{age:28,fai:65,int:65},['astrologer','priest'],250,{fai:2,int:1,fame:3},0,'왕도 그의 예언 앞에서 무릎 꿇는다'],
+ ['engineer','왕실 기술자','🛠️',2,'학문',{age:28,int:75,dex:70},['inventor'],420,{int:2,dex:2,fame:3},2,'하늘을 나는 배를 설계한다'],
+ ['hero','용사','🦸',3,'전투',{age:25,str:85,fai:50,fame:120},['paladin','swordmaster','spellblade'],500,{str:1,fai:1,fame:8},4,'마왕을 쓰러뜨릴 단 한 사람'],
+ ['sage','현자','🦉',3,'학문',{age:45,int:95,fai:60},['archmage','professor','archdruid','oracle'],300,{int:1,fai:2,fame:6,joy:2},0,'세상의 모든 질문에 답한다'],
+ ['dragonrider','드래곤 라이더','🐲',3,'모험',{age:28,str:70,int:70,fame:100},['summoner','general','navigator'],800,{str:1,int:1,fame:7},5,'용의 등에 앉아 구름을 가른다'],
+ ['demonlord','마왕','😈',3,'마법',{age:35,int:90,inf:120},['necro','guildboss','assassin'],1000,{int:1,inf:8},3,'세상이 두려워하는 이름'],
+ ['saint','성인','👼',3,'신앙',{age:40,fai:95,fame:120},['saintly','bishop','paladin'],200,{fai:1,fame:6,joy:3},0,'살아서 이미 전설이 된 사람'],
+ ['king','국왕','👑',3,'사교',{age:30,cha:80,fame:200,gold:20000},['noble','general','tycoon'],3000,{cha:1,fame:6},2,'왕관의 무게를 진 자'],
+ ['shadowlord','그림자 군주','🌑',3,'범죄',{age:30,dex:90,inf:150},['assassin','guildboss'],1500,{dex:1,inf:6},5,'모든 비밀이 그의 귀로 흐른다'],
+ ['chronomancer','시간술사','⏳',3,'마법',{age:40,int:100,fai:50},['archmage','oracle','grandalch'],600,{int:1,fame:6},1,'노화조차 되감는다 (나이 들어도 건강이 덜 깎인다)'],
+ ['magnate','대륙의 부호','🪙',3,'상업',{age:35,int:70,cha:70,gold:100000},['tycoon','banker'],5000,{fame:4},0,'대륙의 금화 절반이 그의 금고에'],
+ ['immortal','불멸의 예술가','🌈',3,'예술',{age:30,art:95,fame:150},['master','maestro','novelist','prima'],600,{art:1,fame:7,joy:3},0,'죽은 뒤에도 그의 작품이 말한다'],
+ ['legendsmith','신화의 대장장이','🌋',3,'공예',{age:40,dex:95,str:70,fame:100},['mastersmith','engineer'],900,{dex:1,fame:6},1,'신들의 무기를 벼린다'],
 ];
-function showEvent(){
-  renderHUD();
-  const ev=pick(EVENTS);
-  G.curEvent=ev;
-  $('#main').innerHTML=`<div class="panel center"><h2>❔ ${ev.t}</h2><p>${veil(ev.d,veilAmt(),'ev')}</p>
-    <div class="row" style="justify-content:center;flex-direction:column">${ev.o.map((o,i)=>`<button onclick="chooseEvent(${i})">${o[0]}</button>`).join('')}</div></div>`;
+const CL = {}; RAW.forEach(r=>CL[r[0]]={id:r[0],nm:r[1],ic:r[2],t:r[3],tag:r[4],req:r[5],prev:r[6],pay:r[7],grow:r[8],risk:r[9],d:r[10]});
+CL.none={id:'none',nm:'무직',ic:'🙂',t:-1,tag:'',req:{},prev:[],pay:0,grow:{},risk:0,d:''};
+const TAGS = [...new Set(RAW.map(r=>r[4]))];
+
+const ORIGINS = [
+  {nm:'농가',ic:'🏡',d:'튼튼한 몸',st:{str:8},gold:30},
+  {nm:'상인 집안',ic:'🛒',d:'말솜씨와 약간의 돈',st:{cha:6,int:3},gold:200},
+  {nm:'학자 집안',ic:'📚',d:'책에 둘러싸여 자람',st:{int:10},gold:80},
+  {nm:'신전의 아이',ic:'⛪',d:'신앙과 고요함',st:{fai:10},gold:10},
+  {nm:'떠돌이 극단',ic:'🎪',d:'타고난 감성',st:{art:7,cha:4},gold:20},
+  {nm:'대장간 집',ic:'⚒️',d:'야무진 손',st:{dex:7,str:3},gold:60},
+  {nm:'뒷골목 고아',ic:'🌧️',d:'눈치와 재빠른 손',st:{dex:9},gold:0},
+  {nm:'몰락 귀족',ic:'🏚️',d:'이름만 남은 가문',st:{cha:7,int:3},gold:600},
+];
+const TALENTS = [['str','장사의 체격'],['int','천재의 머리'],['cha','타고난 인기'],['dex','신의 손'],['fai','신의 총애'],['art','예술가의 영혼']];
+const NAMES = ['아린','도윤','하람','세온','루다','이안','다온','시우','라온','해솔','윤슬','가람','나래','준','소이','태오','미르','온유'];
+
+const ACTS = [
+  {id:'work',nm:'일하기',d:'직업 수입과 성장',min:14},
+  {id:'study',nm:'공부',d:'지능 +3',g:{int:3},joy:-2},
+  {id:'train',nm:'단련',d:'힘 +3, 건강 +1',g:{str:3},hp:1},
+  {id:'craft',nm:'손기술',d:'손재주 +3',g:{dex:3}},
+  {id:'art',nm:'예술',d:'감성 +3, 행복 +2',g:{art:3},joy:2},
+  {id:'pray',nm:'기도',d:'신앙 +3, 행복 +1',g:{fai:3},joy:1},
+  {id:'social',nm:'사교',d:'매력 +3, 돈 -10',g:{cha:3},gold:-10},
+  {id:'play',nm:'놀기',d:'행복 +10'},
+  {id:'rest',nm:'요양',d:'건강 +12, 돈 -20'},
+  {id:'love',nm:'연애',d:'인연 찾기 / 가정 꾸리기',min:16},
+  {id:'adv',nm:'모험',d:'돈·명성 혹은 부상',min:10},
+  {id:'crime',nm:'한탕',d:'돈·악명 +, 붙잡힐 수도',min:12},
+  {id:'invest',nm:'투자',d:'가진 돈의 30%를 건다',min:18},
+];
+
+let P, sel=[], tab='year', pending=null, filt='전체', toastT;
+const R = n=>Math.floor(Math.random()*n), ch = p=>Math.random()<p, pick = a=>a[R(a.length)];
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const $ = s=>document.querySelector(s);
+function loadDex(){ try{return JSON.parse(localStorage.getItem('life-dex')||'{}')}catch(e){return {}} }
+function saveDex(d){ try{localStorage.setItem('life-dex',JSON.stringify(d))}catch(e){} }
+let DEX = loadDex();
+
+function newLife(origin, name, inherit){
+  const o = ORIGINS[origin];
+  const st = {str:5+R(8),int:5+R(8),cha:5+R(8),dex:5+R(8),fai:5+R(8),art:5+R(8)};
+  for(const k in o.st) st[k]+=o.st[k];
+  const tal = pick(TALENTS);
+  P = {name, origin:o, st, tal:tal[0], talNm:tal[1], age:6, hp:100, joy:60, gold:o.gold+(inherit?inherit.gold:0),
+       fame:inherit?Math.floor(inherit.fame/4):0, inf:0, cls:'none', career:[], since:6, partner:null, kids:0,
+       log:[], dead:false, joySum:0, years:0, gen:inherit?inherit.gen+1:1, seen:[]};
+  if(inherit){ const pc=CL[inherit.top]; for(const k in pc.grow) if(ST[k]) P.st[k]+=6; }
+  addLog(`${o.ic} ${o.nm}에서 태어났다. 재능: ${tal[1]} (${ST[tal[0]]} 성장 ×1.5)${inherit?` · ${inherit.name}의 유산 ${inherit.gold}골드를 물려받았다`:''}`);
+  sel=[]; tab='year'; pending=null; render();
 }
-function chooseEvent(i){
-  const r=G.curEvent.o[i][1]();
-  if(r==='remove') return showRemove(true);
-  advance();
+function addLog(s){ P.log.unshift([P.age,s]); }
+function toast(s){ clearTimeout(toastT); $('#toast')?.remove(); const t=document.createElement('div'); t.id='toast'; t.className='toast'; t.textContent=s; document.body.appendChild(t); toastT=setTimeout(()=>t.remove(),2800) }
+function grow(k,v){
+  if(ST[k]){ let m = v>0 ? Math.max(0.3,1.3-P.st[k]/100) : 1; if(k===P.tal&&v>0) m*=1.5; P.st[k]=clamp(P.st[k]+(v>0?Math.max(1,Math.round(v*m)):v),0,100); }
+  else if(k==='joy') P.joy=clamp(P.joy+v,0,100);
+  else if(k==='hp') P.hp=clamp(P.hp+v,0,100);
+  else if(k==='fame') P.fame=Math.max(0,P.fame+v);
+  else if(k==='inf') P.inf=Math.max(0,P.inf+v);
+  else if(k==='gold') P.gold+=v;
+}
+function apply(o){ for(const k in o) grow(k,o[k]); }
+const val = k => ST[k]?P.st[k] : k==='gold'?P.gold : k==='fame'?P.fame : k==='inf'?P.inf : k==='age'?P.age : 0;
+function reqOK(c){
+  for(const k in c.req) if(val(k)<c.req[k]) return false;
+  if(c.prev.length && !c.prev.some(p=>P.career.some(x=>x.id===p))) return false;
+  return true;
+}
+const tagOf = ()=>CL[P.cls].tag;
+const openCount = ()=>Object.values(CL).filter(c=>c.id!=='none'&&c.id!==P.cls&&reqOK(c)).length;
+
+function doYear(){
+  if(pending||P.dead||!sel.length) return;
+  const notes=[]; const c=CL[P.cls];
+  for(const id of sel){
+    const a=ACTS.find(x=>x.id===id);
+    if(a.g) apply(a.g); if(a.joy) grow('joy',a.joy); if(a.hp) grow('hp',a.hp); if(a.gold) grow('gold',a.gold);
+    if(id==='play') grow('joy',10);
+    if(id==='rest'){ grow('hp',12); grow('gold',-20) }
+    if(id==='work'){
+      if(P.cls==='none'){ grow('gold',12); notes.push('잡일로 12골드') }
+      else {
+        let pay=c.pay;
+        if(c.id==='gambler') pay = pick([-150,-80,0,60,150,300,600]);
+        else pay = Math.round(pay*(1+Math.min(P.age-P.since,20)*0.03));
+        grow('gold',pay); apply(c.grow);
+        notes.push(`${c.nm} 일로 ${pay>=0?'+':''}${pay}골드`);
+        if(ch(c.risk*0.06)){ const d=6+R(12); grow('hp',-d); notes.push(`일하다 다쳤다 (건강 -${d})`) }
+      }
+    }
+    if(id==='love'){
+      if(!P.partner){ if(ch(0.25+P.st.cha/200)){ P.partner=pick(NAMES); grow('joy',15); notes.push(`${P.partner}와(과) 사랑에 빠졌다 💞`) } else { grow('joy',-3); notes.push('인연은 아직…') } }
+      else if(P.age<=45 && ch(0.35)){ P.kids++; grow('joy',15); notes.push(`아이가 태어났다! (자녀 ${P.kids}명) 👶`) }
+      else { grow('joy',8); notes.push(`${P.partner}와(과) 좋은 시간을 보냈다`) }
+    }
+    if(id==='adv'){
+      const r=Math.random();
+      if(r<0.45){ const g=20+R(80)+P.age*2; grow('gold',g); grow('fame',2); notes.push(`모험에서 ${g}골드를 얻었다`) }
+      else if(r<0.75){ apply({fame:4,str:2,dex:1}); notes.push('작은 무용담이 생겼다 (명성 +4)') }
+      else { const d=10+R(15); grow('hp',-d); notes.push(`모험 중 부상 (건강 -${d})`) }
+    }
+    if(id==='crime'){
+      if(ch(0.25 + (100-P.st.dex)/300)){ const lost=Math.floor(Math.max(0,P.gold)*0.4); apply({gold:-lost,joy:-20,inf:5}); notes.push(`붙잡혀 감옥에서 한 해를 보냈다 (돈 -${lost}) ⛓️`) }
+      else { const g=40+R(100)+P.st.dex*3; apply({gold:g,inf:3}); notes.push(`한탕 성공 +${g}골드 (악명 +3)`) }
+    }
+    if(id==='invest'){
+      const bet=Math.floor(Math.max(0,P.gold)*0.3);
+      if(bet<10){ notes.push('투자할 돈이 없다') }
+      else { const m = Math.random()<0.5+P.st.int/400 ? 0.4+Math.random()*0.8 : -(0.3+Math.random()*0.6); const d=Math.round(bet*m); grow('gold',d); notes.push(`투자 ${d>=0?'성공':'실패'} ${d>=0?'+':''}${d}골드`) }
+    }
+  }
+  if(P.age>=18){ const cost=15+P.kids*12+Math.max(0,c.t)*25; grow('gold',-cost); if(P.gold<0){ grow('joy',-8); notes.push('빚에 쪼들린다') } }
+  P.age++; P.years++;
+  if(P.age>40){ const loss=(P.age-40)*0.28*(P.cls==='chronomancer'?0.4:1) - P.st.str/120; grow('hp',-Math.max(0,Math.round(loss))) }
+  if(P.joy<20) grow('hp',-3);
+  P.joySum+=P.joy;
+  addLog(notes.length?notes.join(' · '):'조용한 한 해였다');
+  if(P.hp<=0) return die();
+  if(ch(0.55)){ const pool=EVENTS.filter(e=>e.c()); if(pool.length) pending=pick(pool); }
+  sel=sel.filter(id=>{const a=ACTS.find(x=>x.id===id);return !a.min||P.age>=a.min});
+  checkUnlock(); render();
+}
+function checkUnlock(){
+  const n=Object.values(CL).filter(c=>c.id!=='none'&&c.id!==P.cls&&reqOK(c)&&!P.seen.includes(c.id));
+  P.seen.push(...n.map(c=>c.id));
+  if(n.length) toast(`새로 전직 가능: ${n.slice(0,3).map(c=>c.ic+' '+c.nm).join(', ')}${n.length>3?' 외 '+(n.length-3)+'개':''}`);
+}
+function choose(i){
+  const e=pending; pending=null;
+  const msg = e.o ? e.o[i][1]() : e.f();
+  addLog(`📌 ${e.t}: ${msg}`);
+  if(P.hp<=0) return die();
+  checkUnlock(); render();
+}
+function setClass(id){
+  const c=CL[id]; if(id!=='none' && !reqOK(c)) return;
+  if(P.cls!=='none') P.career[P.career.length-1].to=P.age;
+  P.cls=id; P.since=P.age;
+  if(id!=='none'){ P.career.push({id,from:P.age,to:null}); DEX[id]=true; saveDex(DEX); addLog(`${c.ic} ${c.nm}(으)로 전직했다!`); toast(`${c.ic} ${c.nm}이(가) 되었다`) }
+  else addLog('일을 그만두었다');
+  if(!sel.includes('work')&&id!=='none'&&sel.length<2) sel.push('work');
+  tab='year'; render();
 }
 
-// ===================== 종료 =====================
-function lose(why){ G.b=null; endScreen(false, why) }
-function endScreen(win, why){
-  renderHUD();
-  $('#dark').style.background = win ? 'radial-gradient(circle, rgba(255,207,107,.08), rgba(0,0,0,0))' : 'rgba(0,0,0,.55)';
-  document.body.classList.remove('flicker');
-  $('#main').innerHTML=`<div class="panel center" style="padding:40px">
-    <h1>${win?'🌅 새벽이 왔다':'🕯️ 등불이 꺼졌다'}</h1>
-    <p>${win?'밤의 군주가 무너지고, 탑 꼭대기에 당신의 등불이 걸렸다.<br>세상은 다시 빛을 기억한다.':`${why}.<br>${G.floor+1}층에서 어둠이 당신을 삼켰다.`}</p>
-    <p class="muted">남은 빛 ${Math.max(0,G.p.light)} · 덱 ${G.p.deck.length}장 · 유물 ${G.p.relics.length}개</p>
-    <button class="primary" onclick="newGame()">다시 등불을 든다</button></div>`;
+const t = tg=>()=>tagOf()===tg;
+const EVENTS = [
+  {t:'주운 지갑',c:()=>P.age>=8,d:'길에서 두툼한 지갑을 주웠다.',o:[['주인을 찾아준다',()=>{apply({fame:3,fai:2});return '고맙다는 인사와 함께 좋은 소문이 났다'}],['슬쩍 챙긴다',()=>{apply({gold:60,inf:2});return '60골드를 챙겼다'}]]},
+  {t:'감기',c:()=>true,f:()=>{grow('hp',-6);return '한동안 앓아누웠다 (건강 -6)'}},
+  {t:'수확 축제',c:()=>true,f:()=>{apply({joy:10,gold:-10});return '밤새 춤추고 노래했다'}},
+  {t:'친구의 사업',c:()=>P.age>=20&&P.gold>=100,d:'오랜 친구가 사업 자금 100골드를 부탁한다.',o:[['빌려준다',()=>{if(ch(.5)){grow('gold',150);return '사업이 잘 되어 250골드로 돌아왔다'}grow('gold',-100);return '친구가 사라졌다…'}],['거절한다',()=>{grow('cha',-1);return '조금 서먹해졌다'}]]},
+  {t:'낡은 보물 지도',c:()=>P.age>=10,d:'다락방에서 낡은 지도를 찾았다.',o:[['지도를 따라간다',()=>{if(ch(.55)){apply({gold:180,fame:4});return '진짜 보물이었다! +180골드'}grow('hp',-15);return '절벽에서 굴렀다 (건강 -15)'}],['골동품상에 판다',()=>{grow('gold',30);return '30골드에 팔았다'}]]},
+  {t:'꿈속의 목소리',c:()=>true,f:()=>{grow('fai',5);return '누군가 이름을 불렀다 (신앙 +5)'}},
+  {t:'떠돌이 검객',c:()=>P.age>=10&&P.age<=35,d:'흉터투성이 검객이 하룻밤 묵어간다. 한 수 배워볼까?',o:[['배운다',()=>{apply({str:5,dex:3,hp:-5});return '온몸이 멍투성이지만 강해졌다'}],['사양한다',()=>'그는 새벽에 떠났다']]},
+  {t:'마을 연극',c:()=>P.age<30,f:()=>{apply({art:4,cha:2});return '주인공을 맡았다 (감성 +4)'}},
+  {t:'흉년',c:()=>P.age>=16,f:()=>{const l=Math.floor(Math.max(0,P.gold)*.15);grow('gold',-l);return `물가가 올랐다 (돈 -${l})`}},
+  {t:'징집령',c:()=>P.age>=16&&P.age<=40&&tagOf()!=='전투',d:'국경에 전쟁이 났다. 징집관이 문을 두드린다.',o:[['나간다',()=>{if(ch(.6)){apply({str:6,fame:6});return '살아 돌아와 영웅 대접을 받았다'}apply({hp:-22,str:3});return '큰 부상을 입고 돌아왔다'}],['숨는다',()=>{apply({inf:4,joy:-6});return '들키진 않았지만 마음이 무겁다'}]]},
+  {t:'역병',c:()=>ch(.3),f:()=>{const d=Math.max(5,25-Math.floor(P.st.fai/6)-(tagOf()==='신앙'?8:0));grow('hp',-d);return `역병이 돌았다 (건강 -${d})`}},
+  {t:'첫 친구',c:()=>P.age<14,f:()=>{apply({cha:3,joy:6});return '평생 갈 친구를 만났다'}},
+  {t:'나무 타기',c:()=>P.age<14,f:()=>{apply({hp:-4,str:2});return '떨어졌지만 다음엔 더 높이 올라갔다'}},
+  {t:'마을 도서관',c:()=>P.age<16,f:()=>{grow('int',4);return '밤새 책을 읽었다 (지능 +4)'}},
+  {t:'노래 칭찬',c:()=>P.age<16,f:()=>{grow('art',4);return '지나가던 음유시인이 재능이 있다고 했다'}},
+  {t:'몬스터 토벌',c:t('전투'),d:'마을 근처에 오우거가 나타났다.',o:[['앞장선다',()=>{if(ch(.35+P.st.str/200)){apply({fame:8,gold:120});return '오우거를 쓰러뜨렸다! 명성 +8'}grow('hp',-20);return '패배했다 (건강 -20)'}],['뒤를 지킨다',()=>{grow('fame',2);return '무사히 끝났다'}]]},
+  {t:'결투 신청',c:t('전투'),d:'건방진 기사가 결투를 신청했다.',o:[['받아들인다',()=>{if(ch(P.st.str/110)){grow('fame',7);return '승리! 이름이 퍼졌다'}apply({hp:-12,joy:-5});return '졌다…'}],['무시한다',()=>{grow('fame',-2);return '겁쟁이라는 소문이 돌았다'}]]},
+  {t:'마력 폭주',c:t('마법'),f:()=>{apply({hp:-10,int:5});return '주문이 폭발했다. 그래도 뭔가 깨달았다 (지능 +5)'}},
+  {t:'금지된 마도서',c:t('마법'),d:'지하실에서 검은 표지의 책을 발견했다.',o:[['읽는다',()=>{apply({int:8,inf:10});return '강력하지만 불길한 지식 (악명 +10)'}],['불태운다',()=>{grow('fai',4);return '마음이 가벼워졌다'}]]},
+  {t:'작은 기적',c:t('신앙'),f:()=>{apply({fame:6,fai:4});return '기도 중에 아이의 열이 내렸다'}},
+  {t:'귀족의 의뢰',c:t('예술'),f:()=>{apply({gold:160,fame:4});return '귀족의 의뢰를 받았다 (+160골드)'}},
+  {t:'슬럼프',c:t('예술'),f:()=>{apply({joy:-10,art:3});return '아무것도 만들 수 없는 한 해. 그래도 깊어졌다'}},
+  {t:'대박 거래',c:t('상업'),f:()=>{const g=150+Math.floor(Math.max(0,P.gold)*.15);grow('gold',g);return `+${g}골드`}},
+  {t:'사기꾼',c:t('상업'),f:()=>{const l=Math.floor(Math.max(0,P.gold)*.2);grow('gold',-l);return `가짜 비단을 샀다 (돈 -${l})`}},
+  {t:'걸작',c:t('공예'),f:()=>{apply({fame:6,gold:120});return '평생 최고의 작품이 나왔다'}},
+  {t:'손 부상',c:t('공예'),f:()=>{apply({dex:-3,hp:-6});return '손을 다쳤다 (손재주 -3)'}},
+  {t:'경비대 추격',c:t('범죄'),d:'경비대가 뒤를 쫓는다!',o:[['지붕으로 달린다',()=>{if(ch(P.st.dex/100)){grow('dex',3);return '따돌렸다'}const l=Math.floor(Math.max(0,P.gold)*.5);apply({gold:-l,joy:-20,inf:5});return '붙잡혀 감옥에 갔다'}],['뇌물을 준다 (80골드)',()=>{grow('gold',-80);return '80골드로 해결했다'}]]},
+  {t:'큰 건',c:t('범죄'),d:'귀족 저택의 금고 정보가 들어왔다.',o:[['턴다',()=>{if(ch(.5)){apply({gold:500,inf:10});return '+500골드!'}apply({hp:-15,inf:5});return '함정에 걸렸다'}],['포기한다',()=>'다음 기회에']]},
+  {t:'풍년',c:t('자연'),f:()=>{grow('gold',90);return '+90골드'}},
+  {t:'숲의 정령',c:t('자연'),f:()=>{apply({fai:4,int:3,joy:5});return '숲의 정령이 축복을 내렸다'}},
+  {t:'대발견',c:t('학문'),f:()=>{apply({fame:7,int:4});return '학계를 뒤흔든 논문 (명성 +7)'}},
+  {t:'폭풍',c:t('모험'),f:()=>{if(ch(.5)){grow('hp',-14);return '폭풍에 휩쓸렸다 (건강 -14)'}grow('fame',5);return '폭풍을 뚫고 살아남았다 (명성 +5)'}},
+  {t:'귀족의 연회',c:t('사교'),f:()=>{apply({cha:3,gold:-40,fame:3});return '화려한 연회에서 인맥을 넓혔다'}},
+  {t:'왕궁 초대',c:()=>P.fame>=80,f:()=>{apply({fame:5,cha:3,joy:8});return '왕이 당신을 연회에 초대했다'}},
+  {t:'운명의 만남',c:()=>!P.partner&&P.age>=18&&P.age<=50,d:'축제에서 눈이 마주친 사람이 있다.',o:[['말을 건다',()=>{if(ch(.3+P.st.cha/150)){P.partner=pick(NAMES);grow('joy',15);return `${P.partner}와(과) 연인이 되었다`}grow('joy',-4);return '어색하게 웃고 끝났다'}],['그냥 지나간다',()=>'그 얼굴이 가끔 생각난다']]},
+  {t:'아이의 첫마디',c:()=>P.kids>0,f:()=>{grow('joy',10);return '아이가 처음으로 이름을 불렀다'}},
+  {t:'이별',c:()=>P.partner&&P.joy<35,f:()=>{const n=P.partner;P.partner=null;grow('joy',-15);return `${n}이(가) 떠났다`}},
+  {t:'회색빛 나날',c:()=>P.joy<30,f:()=>{grow('hp',-5);return '모든 게 회색으로 보인다 (건강 -5)'}},
+  {t:'행운의 동전',c:()=>ch(.2),f:()=>{grow('gold',100);return '우물에 던진 동전이 금화가 되어 돌아왔다 (+100)'}},
+];
+
+function die(){
+  P.dead=true; pending=null; if(P.cls!=='none') P.career[P.career.length-1].to=P.age;
+  const avgJoy=Math.round(P.joySum/Math.max(1,P.years));
+  const top = P.career.length? P.career.reduce((a,b)=>CL[b.id].t>=CL[a.id].t?b:a).id : 'none';
+  const score = Math.round(P.fame*2 + Math.max(0,P.gold)/50 + avgJoy*3 + P.career.length*20 + P.kids*15 + P.age + Math.max(0,CL[top].t)*80);
+  DEX.lives=(DEX.lives||0)+1; DEX.best=Math.max(DEX.best||0,score); saveDex(DEX);
+  P.summary={avgJoy,top,score};
+  addLog(`🕊️ ${P.age}세에 눈을 감았다.`);
+  tab='year'; render();
+}
+function epitaph(){
+  const c=CL[P.summary.top], who=c.id==='none'?'사람':c.nm;
+  if(P.inf>P.fame&&P.inf>50) return `악명 높은 ${who}, 여기 잠들다`;
+  if(c.t===3) return `전설의 ${who}, 영원히 기억되리라`;
+  if(P.summary.avgJoy>65) return `행복하게 살다 간 ${who}`;
+  if(P.kids>=3) return `아이들이 사랑한 따뜻한 ${who}`;
+  return c.id==='none' ? '평범하고 조용한 한 생' : `성실했던 ${who}`;
 }
 
-// ===================== 타이틀 =====================
-function title(){
-  $('#main').innerHTML=`<div class="panel center" style="padding:36px 20px">
-    <div style="font-size:64px" class="flicker">🏮</div>
-    <h1>등불지기</h1>
-    <p class="muted">빛이 곧 생명이고, 마나이며, 시야인 덱빌딩 RPG</p>
-    <ul class="rules">
-      <li><b style="color:var(--light)">빛</b> = 체력 = 마나. 카드를 쓰려면 빛을 태워야 하고, 맞아도 빛이 줄어듭니다. 0이 되면 끝.</li>
-      <li><b>빛이 줄면 세상이 어두워집니다.</b> 50% 미만이면 적의 공격 수치가, 25% 미만이면 의도·체력·카드 설명과 앞길이 보이지 않습니다.</li>
-      <li><b style="color:var(--shadow)">그림자</b>: 태운 빛은 그림자로 쌓입니다. <b>그림자 해방</b>으로 한 번에 터뜨릴 수 있지만, 한도를 넘긴 채 턴을 마치면 그림자가 <b>당신</b>을 공격합니다.</li>
-      <li>강하게 싸울수록 어두워진다 — 아낄 것인가, 태울 것인가.</li>
-    </ul>
-    <button class="primary" style="font-size:18px;padding:12px 28px" onclick="newGame()">등불을 든다</button></div>`;
+function ribbon(){
+  const segs = P.career.map(x=>{ const c=CL[x.id], to=x.to??P.age; const w=Math.max(0.6,(to-x.from)); return `<div class="seg t${c.t}" style="left:${x.from}%;width:${w}%" title="${c.nm} ${x.from}~${to}세">${w>=7?c.ic+' '+c.nm:c.ic}</div>`}).join('');
+  return `<div class="ribbon" aria-label="인생 리본">${segs}<div class="now" style="left:calc(${Math.min(P.age,100)}% - 2px)"></div></div>
+  <div class="ticks">${[0,20,40,60,80,100].map(a=>`<span>${a}세</span>`).join('')}</div>`;
 }
-title();
+function face(){ return P.dead?'🪦':P.age<13?'🧒':P.age<20?'🧑':P.age<55?'🧑‍🦱':'🧓' }
+function meCard(){
+  const c=CL[P.cls];
+  return `<div class="card me">
+    <div class="portrait"><div class="face">${face()}<span class="badge">${c.ic}</span></div>
+      <div><h2 style="margin:0">${P.name}</h2><div class="mute" style="font-size:14px">${P.origin.ic} ${P.origin.nm} 출신${P.gen>1?`, ${P.gen}대째`:''}</div>
+      <div><span class="num age">${P.age}</span>세, <b>${c.nm}</b>${P.cls!=='none'?` <span class="mute">(${P.age-P.since}년차)</span>`:''}</div></div></div>
+    <div class="stat"><span>건강</span><div class="meter"><i style="width:${P.hp}%;background:${P.hp<30?'var(--red)':'var(--teal)'}"></i></div><span class="num">${P.hp}</span></div>
+    <div class="stat"><span>행복</span><div class="meter"><i style="width:${P.joy}%;background:var(--gold)"></i></div><span class="num">${P.joy}</span></div>
+    ${Object.keys(ST).map(k=>`<div class="stat"><span>${ST[k]}${k===P.tal?' ★':''}</span><div class="meter"><i style="width:${P.st[k]}%;background:${SC[k]}"></i></div><span class="num">${P.st[k]}</span></div>`).join('')}
+    <div class="money"><div><span class="num">${P.gold.toLocaleString()}</span><small class="mute">골드</small></div><div><span class="num">${P.fame}</span><small class="mute">명성</small></div><div><span class="num">${P.inf}</span><small class="mute">악명</small></div></div>
+    <div class="chips"><span class="chip">${P.partner?'💞 '+P.partner:'연인 없음'}</span><span class="chip">자녀 ${P.kids}</span><span class="chip">★ ${P.talNm}</span><span class="chip">거친 직업 ${P.career.length}</span></div>
+  </div>`;
+}
+function yearTab(){
+  if(P.dead){
+    const s=P.summary, c=CL[s.top];
+    return `<div class="card ev"><h2>🪦 ${epitaph()}</h2>
+      <p>${P.name}, ${P.age}세. 거친 직업 ${P.career.length}개, 최고 직업 ${c.ic} ${c.nm}, 평균 행복 ${s.avgJoy}, 자녀 ${P.kids}명.</p>
+      <p class="num" style="font-size:30px;margin:4px 0">인생 점수 ${s.score.toLocaleString()} <span class="mute" style="font-size:16px">(최고 ${DEX.best.toLocaleString()})</span></p>
+      <div class="bar">${P.kids>0?`<button class="go" id="heir">자녀로 이어 살기</button>`:''}<button class="${P.kids?'':'go'}" id="again">새 인생 시작</button></div></div>`;
+  }
+  if(pending){
+    const e=pending;
+    return `<div class="card ev"><h2>📌 ${e.t}</h2>${e.d?`<p>${e.d}</p>`:''}
+      <div class="bar">${e.o?e.o.map((o,i)=>`<button data-ev="${i}">${o[0]}</button>`).join(''):`<button class="go" data-ev="0">무슨 일이지?</button>`}</div></div>`;
+  }
+  return `<div class="card"><h2>${P.age}세, 올해는 무엇을 할까? <span class="mute" style="font-size:16px">(${sel.length}/2)</span></h2>
+    <div class="acts">${ACTS.map(a=>{const lock=a.min&&P.age<a.min;const on=sel.includes(a.id);
+      const d=a.id==='work'&&P.cls!=='none'?`${CL[P.cls].nm}, 연 ${P.cls==='gambler'?'???':CL[P.cls].pay}골드`:a.id==='work'?'직업이 없으면 잡일 (12골드)':a.d;
+      return `<button class="act ${on?'on':''}" data-act="${a.id}" ${lock||(!on&&sel.length>=2)?'disabled':''}><b>${a.nm}</b><small>${lock?a.min+'세부터':d}</small></button>`}).join('')}</div>
+    <div class="bar"><button class="go" id="year" ${sel.length?'':'disabled'}>한 해 보내기</button>
+      <span class="mute">${P.age<14?'14세 무렵부터 직업을 가질 수 있어요':`지금 전직할 수 있는 직업 ${openCount()}개 (직업 탭)`}</span></div></div>`;
+}
+function classTab(){
+  const list=Object.values(CL).filter(c=>c.id!=='none'&&(filt==='전체'||c.tag===filt||(filt==='가능'&&reqOK(c))));
+  return `<div class="card"><h2>직업 ${RAW.length}종</h2>
+    <div class="filter">${['전체','가능',...TAGS].map(f=>`<button class="${f===filt?'on':''}" data-f="${f}">${f}</button>`).join('')}</div>
+    ${P.cls!=='none'&&!P.dead?`<p><button data-cls="none">지금 직업 그만두기</button></p>`:''}
+    <div class="cls">${list.sort((a,b)=>a.t-b.t).map(c=>{
+      const ok=reqOK(c), cur=c.id===P.cls;
+      const rq=Object.entries(c.req).map(([k,v])=>`<span class="${val(k)>=v?'ok':'no'}">${ST[k]||XN[k]} ${v.toLocaleString()}</span>`).join(', ');
+      const pv=c.prev.length?`<br>경력: ${c.prev.map(p=>`<span class="${P.career.some(x=>x.id===p)?'ok':'no'}">${CL[p].nm}</span>`).join(' / ')}`:'';
+      return `<button class="cl ${ok?'can':''} ${cur?'cur':''}" data-cls="${c.id}" ${ok&&!cur&&!P.dead&&!pending?'':'disabled'}>
+        <span class="hd"><span class="ic">${c.ic}</span><h3>${c.nm}</h3><span class="tier t${c.t}">${TIER[c.t]}</span></span>
+        <small class="mute">${c.d}</small>
+        <span class="rq">${cur?'<b>지금 직업</b><br>':''}연봉 ${c.id==='gambler'?'???':c.pay.toLocaleString()}, ${c.tag} 분야<br>조건: ${rq}${pv}</span></button>`}).join('')}</div></div>`;
+}
+function dexTab(){
+  const got=RAW.filter(r=>DEX[r[0]]).length;
+  return `<div class="card"><h2>직업 도감 ${got} / ${RAW.length}</h2><p class="mute">여러 번의 인생에 걸쳐 모은 직업이에요. 지금까지 ${DEX.lives||0}번의 생을 마쳤고, 최고 점수는 ${(DEX.best||0).toLocaleString()}점이에요.</p>
+    <div class="cls">${RAW.map(r=>{const c=CL[r[0]],has=DEX[c.id];
+      return `<div class="cl card ${has?'':'unk'}" style="border:2px solid var(--line)"><span class="hd"><span class="ic">${has?c.ic:'❔'}</span><h3>${has?c.nm:'???'}</h3><span class="tier t${c.t}">${TIER[c.t]}</span></span><small class="mute">${has?c.d:c.tag+' 분야의 '+TIER[c.t]+' 직업'}</small></div>`}).join('')}</div></div>`;
+}
+function logCard(){
+  return `<div class="card"><h2>생애 기록</h2><div class="log">${P.log.map(([a,s])=>`<div><span class="y">${a}세</span><span>${s}</span></div>`).join('')}</div></div>`;
+}
+function render(){
+  if(!P) return start();
+  $('#app').innerHTML = `
+    <h1>${P.name}의 한 번의 인생</h1>
+    ${ribbon()}
+    <div class="grid">${meCard()}
+      <div><div class="tabs">${[['year','올해'],['class','직업'],['dex','도감']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${n}${k==='class'&&!P.dead?` (전직 가능 ${openCount()})`:''}</button>`).join('')}</div>
+      ${tab==='year'?yearTab():tab==='class'?classTab():dexTab()}
+      <div style="height:14px"></div>${logCard()}</div></div>`;
+}
+let startOrigin=R(ORIGINS.length);
+function start(){
+  const got=RAW.filter(r=>DEX[r[0]]).length;
+  $('#app').innerHTML=`<div class="hero" style="margin-top:4vh">
+    <div><h1 style="font-size:52px">한 번의 인생</h1>
+      <p style="font-size:18px;max-width:34em">판타지 왕국에서 태어나 늙어 죽을 때까지 한 해씩 살아가는 인생 시뮬레이션이에요. 매년 할 일 두 가지를 고르고, 조건을 채워 <b>${RAW.length}가지 직업</b> 사이를 오가세요. 농부에서 국왕까지, 소매치기에서 마왕까지 될 수 있어요.</p>
+      <p class="mute">죽으면 자녀로 이어 살 수 있고, 거쳐 간 직업은 도감에 남아요. 지금까지 모은 직업 ${got} / ${RAW.length}</p></div>
+    <div class="card"><h2>어디에서 태어날까?</h2>
+      <div class="origins">${ORIGINS.map((o,i)=>`<button class="act ${i===startOrigin?'on':''}" data-org="${i}"><b>${o.ic} ${o.nm}</b><small>${o.d}, ${o.gold}골드</small></button>`).join('')}</div>
+      <div class="bar"><input id="nm" value="${pick(NAMES)}" maxlength="8" aria-label="이름" style="width:140px"><button class="go" id="born">태어나기</button></div></div></div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||b.disabled) return;
+  if(b.dataset.org){ startOrigin=+b.dataset.org; document.querySelectorAll('[data-org]').forEach(x=>x.classList.toggle('on',x===b)); return }
+  if(b.id==='born'){ const n=($('#nm').value.trim()||pick(NAMES)).slice(0,8).replace(/[<>&"']/g,''); return newLife(startOrigin,n) }
+  if(b.dataset.act){ const id=b.dataset.act; sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id]; return render() }
+  if(b.id==='year') return doYear();
+  if(b.dataset.ev) return choose(+b.dataset.ev);
+  if(b.dataset.tab){ tab=b.dataset.tab; return render() }
+  if(b.dataset.f){ filt=b.dataset.f; return render() }
+  if(b.dataset.cls) return setClass(b.dataset.cls);
+  if(b.id==='again'){ P=null; return start() }
+  if(b.id==='heir'){ const inh={gold:Math.floor(Math.max(0,P.gold)*0.6),fame:P.fame,top:P.summary.top,name:P.name,gen:P.gen}; return newLife(ORIGINS.indexOf(P.origin),pick(NAMES),inh) }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&P&&!P.dead&&!pending&&tab==='year'&&sel.length&&document.activeElement?.tagName!=='INPUT') doYear() });
+window.__life={get P(){return P},CL,reqOK,setClass,doYear,choose,get pending(){return pending},setSel:s=>{sel=s}};
+start();
+}
 </script>
 </body>
 </html>
