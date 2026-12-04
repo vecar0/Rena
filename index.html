@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>등불지기 — 빛이 곧 생명인 RPG</title>
+<style>
+  :root{
+    --bg:#0b0a0f; --panel:#16141d; --line:#2c2836; --text:#efe6d2; --dim:#8f8798;
+    --light:#ffcf6b; --light2:#ff9a3c; --shadow:#8a6cff; --red:#ff5d5d; --blue:#6fb6ff; --green:#7fe0a0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+  body{display:flex;flex-direction:column;align-items:center}
+  #app{width:100%;max-width:960px;min-height:100%;display:flex;flex-direction:column;padding:12px;gap:12px;position:relative}
+  #dark{position:fixed;inset:0;pointer-events:none;z-index:50;transition:background .6s}
+  header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .stat{display:flex;align-items:center;gap:8px;font-size:14px}
+  .bar{position:relative;width:170px;height:14px;background:#000;border-radius:7px;overflow:hidden;border:1px solid var(--line)}
+  .bar>i{position:absolute;inset:0 auto 0 0;display:block;transition:width .35s}
+  .bar.light>i{background:linear-gradient(90deg,var(--light2),var(--light))}
+  .bar.shadow>i{background:linear-gradient(90deg,#3d2c8c,var(--shadow))}
+  .bar.ehp>i{background:linear-gradient(90deg,#8c2c2c,var(--red))}
+  .bar>b{position:absolute;inset:0;font-size:11px;text-align:center;line-height:13px;font-weight:600;color:#fff;text-shadow:0 0 3px #000}
+  .relics{display:flex;gap:6px;flex-wrap:wrap}
+  .relic{font-size:18px;cursor:help}
+  main{flex:1;display:flex;flex-direction:column;gap:12px}
+  h1{font-size:34px;margin:10px 0 0;color:var(--light);text-shadow:0 0 24px #ff9a3c88}
+  h2{margin:0;font-size:20px;color:var(--light)}
+  p{line-height:1.6}
+  .muted{color:var(--dim)}
+  button{font:inherit;color:var(--text);background:#221f2b;border:1px solid #433c52;border-radius:10px;
+    padding:10px 16px;cursor:pointer;transition:transform .1s,background .2s,border-color .2s}
+  button:hover:not(:disabled){background:#2d2839;border-color:var(--light2);transform:translateY(-1px)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:linear-gradient(180deg,#5a3a12,#3a240a);border-color:var(--light2);color:#fff3d6}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .center{display:flex;flex-direction:column;align-items:center;text-align:center}
+  /* map */
+  .map{display:flex;flex-direction:column-reverse;gap:10px}
+  .floor{display:flex;align-items:center;gap:10px}
+  .floor .fl{width:56px;font-size:13px;color:var(--dim)}
+  .node{width:96px;padding:10px 6px;text-align:center;border-radius:10px;font-size:13px}
+  .node .ic{font-size:22px;display:block}
+  .node.done{opacity:.35}
+  .node.cur{border-color:var(--light);box-shadow:0 0 12px #ffcf6b55}
+  /* battle */
+  .enemy{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px}
+  .enemy .art{font-size:64px;filter:drop-shadow(0 0 14px #000);transition:transform .15s}
+  .enemy .art.hit{transform:translateX(6px) rotate(4deg);filter:drop-shadow(0 0 14px var(--red))}
+  .intent{font-size:16px;padding:6px 12px;border-radius:999px;background:#000;border:1px solid var(--line)}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:12px}
+  .tag{padding:2px 8px;border-radius:999px;background:#241f30;border:1px solid var(--line)}
+  .hand{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;min-height:178px}
+  .card{width:132px;min-height:170px;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;
+    background:linear-gradient(180deg,#26212f,#17141d);border:1px solid #4a4158;text-align:left;position:relative}
+  .card .cost{position:absolute;top:-9px;left:-9px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle,#fff1b8,#ff9a3c);color:#3a1d00;font-weight:800;font-size:14px;box-shadow:0 0 10px #ff9a3c88}
+  .card .cost.zero{background:radial-gradient(circle,#d8c8ff,#6a4cd6);color:#14082e;box-shadow:0 0 10px #8a6cff88}
+  .card .nm{font-weight:700;font-size:14px;margin-top:8px}
+  .card .ty{font-size:11px;color:var(--dim)}
+  .card .ds{font-size:12.5px;line-height:1.45}
+  .card.atk{border-color:#7a3d3d}.card.def{border-color:#3d5c7a}.card.sha{border-color:#5b47a8}.card.uti{border-color:#7a6a3d}
+  .card.up .nm{color:var(--green)}
+  .log{font-size:12.5px;color:var(--dim);max-height:90px;overflow:auto;line-height:1.5}
+  .playerbox{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .float{position:fixed;pointer-events:none;font-weight:800;font-size:22px;z-index:60;animation:fl 0.9s ease-out forwards}
+  @keyframes fl{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-50px)}}
+  .shake{animation:sh .3s}
+  @keyframes sh{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .flicker{animation:fk 2.2s infinite}
+  @keyframes fk{0%,100%{opacity:1}45%{opacity:.85}50%{opacity:.6}55%{opacity:.9}}
+  kbd{background:#000;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px}
+  ul.rules{line-height:1.8;text-align:left;max-width:600px}
+</style>
+</head>
+<body>
+<div id="dark"></div>
+<div id="app">
+  <header id="hud" style="display:none"></header>
+  <main id="main"></main>
+</div>
+<script>
+// ===================== 데이터 =====================
+const CARDS = {
+  strike:  {nm:'불꽃 찌르기', c:3, t:'atk', v:[8,11],  d:v=>`피해 ${v}`, play:(g,v)=>g.hitEnemy(v)},
+  guard:   {nm:'등불 방패',   c:2, t:'def', v:[7,10],  d:v=>`방어도 ${v}`, play:(g,v)=>g.gainBlock(v)},
+  gaze:    {nm:'응시',        c:0, t:'uti', v:[3,6],   d:v=>`피해 ${v}. 이번 턴 어둠 속에서도 적의 의도를 본다`, play:(g,v)=>{g.hitEnemy(v);g.b.reveal=true}},
+  trim:    {nm:'심지 자르기', c:0, t:'sha', v:[5,8],   d:v=>`빛 +${v}. 그림자 +4`, play:(g,v)=>{g.healLight(v);g.addShadow(4)}},
+  release: {nm:'그림자 해방', c:0, t:'sha', v:[1.5,2], d:v=>`그림자 × ${v} 만큼 피해. 그림자 소멸`, play:(g,v)=>{const m=g.hasRelic('mirror')?1.5:1;const dmg=Math.floor(g.p.shadow*v*m);g.p.shadow=0;g.hitEnemy(dmg)}},
+  flash:   {nm:'섬광',        c:6, t:'atk', v:[13,18], d:v=>`피해 ${v}. 적을 약화(2턴, 공격 -40%)`, play:(g,v)=>{g.hitEnemy(v);g.b.e.weak+=2}},
+  ember:   {nm:'잔불',        c:1, t:'atk', v:[3,4],   d:v=>`피해 ${v} × 2회`, play:(g,v)=>{g.hitEnemy(v);g.hitEnemy(v)}},
+  mirror:  {nm:'거울막',      c:3, t:'def', v:[6,9],   d:v=>`방어도 ${v}. 이번 턴 방어도로 막은 피해를 되돌려준다`, play:(g,v)=>{g.gainBlock(v);g.b.reflect=true}},
+  step:    {nm:'그림자 걸음', c:0, t:'sha', v:[5,8],   d:v=>`방어도 ${v}. 그림자 +${v}`, play:(g,v)=>{g.gainBlock(v);g.addShadow(v)}},
+  kindle:  {nm:'불씨 나눔',   c:2, t:'uti', v:[2,3],   d:v=>`카드 ${v}장 뽑기`, play:(g,v)=>g.draw(v)},
+  devour:  {nm:'어둠 삼키기', c:0, t:'sha', v:[10,14], d:v=>`그림자 ${v} 소모 → 빛 +${v}. (그림자가 부족하면 있는 만큼)`, play:(g,v)=>{const x=Math.min(v,g.p.shadow);g.p.shadow-=x;g.healLight(x)}},
+  raise:   {nm:'등불 높이 들기', c:5, t:'uti', v:[3,5], d:v=>`이번 전투 동안 매 턴 시작 시 빛 +${v}. 소멸`, exhaust:true, play:(g,v)=>{g.b.regen+=v}},
+  wick:    {nm:'타오르는 심지', c:8, t:'atk', v:[24,32], d:v=>`피해 ${v}. 위험할 만큼 밝다`, play:(g,v)=>g.hitEnemy(v)},
+  eclipse: {nm:'일식',        c:0, t:'sha', v:[8,12],  d:v=>`그림자 +${v}. 적 방어도 제거. 소멸`, exhaust:true, play:(g,v)=>{g.addShadow(v);g.b.e.block=0}},
+  vow:     {nm:'꺼지지 않는 맹세', c:4, t:'def', v:[14,20], d:v=>`방어도 ${v}`, play:(g,v)=>g.gainBlock(v)},
+};
+const TYPE_NM = {atk:'공격',def:'수비',sha:'그림자',uti:'기술'};
+const REWARD_POOL = ['flash','ember','mirror','step','kindle','devour','raise','wick','eclipse','vow','release','trim','gaze'];
+
+const RELICS = {
+  glass:   {ic:'🕯️', nm:'유리 심지', d:'전투 시작 시 빛 +6'},
+  mirror:  {ic:'🪞', nm:'검은 거울', d:'그림자 해방의 피해 +50%'},
+  firefly: {ic:'🫙', nm:'반딧불 병', d:'아무리 어두워도 적의 의도가 보인다'},
+  moth:    {ic:'🦋', nm:'나방 날개', d:'매 턴 첫 번째 공격 카드의 빛 비용 0'},
+  vessel:  {ic:'⚱️', nm:'그림자 그릇', d:'그림자 한도 +20'},
+  ash:     {ic:'🌋', nm:'따뜻한 재', d:'전투 승리 시 빛 +8'},
+};
+
+// 의도: [종류, 값, 횟수]
+const ENEMIES = {
+  moths:  {nm:'나방 떼',      art:'🦋', hp:20, pat:[['multi',2,3],['atk',5],['multi',2,4]]},
+  wax:    {nm:'밀랍 인형',    art:'🕴️', hp:26, pat:[['def',7],['atk',8],['atk',6]]},
+  hound:  {nm:'그을린 사냥개', art:'🐺', hp:24, pat:[['atk',7],['drain',5],['atk',10]]},
+  spider: {nm:'장막 거미',    art:'🕷️', hp:27, pat:[['veil'],['multi',3,3],['atk',7]]},
+  wisp:   {nm:'길 잃은 도깨비불', art:'👻', hp:22, pat:[['drain',4],['buff'],['atk',6]]},
+  knight: {nm:'촛농 기사',    art:'🛡️', hp:62, elite:true, pat:[['def',12],['atk',13],['buff'],['multi',5,3]]},
+  eater:  {nm:'빛 먹는 자',   art:'👁️', hp:54, elite:true, pat:[['veil'],['drain',9],['atk',12],['drain',7]]},
+  lord:   {nm:'밤의 군주',    art:'🌑', hp:175, boss:true, pat:[['veil'],['atk',14],['multi',4,4],['buff'],['drain',11],['def',16],['atk',20]]},
+};
+const NORMAL = ['moths','wax','hound','spider','wisp'];
+const ELITE = ['knight','eater'];
+
+const NODE = {
+  battle:{ic:'⚔️',nm:'전투'}, elite:{ic:'💀',nm:'정예'}, rest:{ic:'🔥',nm:'모닥불'},
+  shop:{ic:'🛢️',nm:'기름 상인'}, event:{ic:'❔',nm:'사건'}, boss:{ic:'🌑',nm:'밤의 군주'}
+};
+const FLOORS = 11;
+
+// ===================== 유틸 =====================
+const R = n => Math.floor(Math.random()*n);
+const pick = a => a[R(a.length)];
+const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]} return a };
+const $ = s => document.querySelector(s);
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+// 어둠이 짙을수록 글자가 지워진다
+function veil(text, amt, salt=''){
+  if(amt<=0) return text;
+  let h = hash(text+salt), out='';
+  for(const ch of text){
+    h = Math.imul(h ^ (h>>>15), 2246822507)>>>0;
+    out += (ch!==' ' && !/[0-9]/.test(ch) && (h%1000)/1000 < amt) ? '▒' : ch;
+  }
+  return out;
+}
+
+// ===================== 게임 상태 =====================
+let G;
+function newGame(){
+  G = {
+    p:{light:70, max:70, shadow:0, oil:20, deck:[], relics:[]},
+    floor:0, map:[], path:[], b:null, logs:[], won:false
+  };
+  ['strike','strike','strike','strike','guard','guard','guard','guard','gaze','trim','release']
+    .forEach(id=>G.p.deck.push({id,up:false}));
+  buildMap();
+  Object.assign(G, API);
+  showMap();
+}
+function buildMap(){
+  G.map=[];
+  for(let f=0; f<FLOORS; f++){
+    let nodes;
+    if(f===0) nodes=['battle','battle','event'];
+    else if(f===FLOORS-1) nodes=['boss'];
+    else if(f===FLOORS-2) nodes=['rest','rest','shop'];
+    else if(f===5) nodes=['rest', pick(['shop','event']), 'elite'];
+    else {
+      const pool = f<3 ? ['battle','battle','battle','event','shop'] : ['battle','battle','elite','event','shop','rest'];
+      nodes=[pick(pool),pick(pool),pick(pool)];
+    }
+    G.map.push(nodes);
+  }
+}
+const shadowCap = () => 40 + (G.hasRelic('vessel')?20:0);
+
+// 시야: 0=맑음, 1=흐림, 2=암흑
+function vision(){
+  let r = G.p.light / G.p.max;
+  if(G.b && G.b.veiled>0) r -= 0.25;
+  return r >= 0.5 ? 0 : r >= 0.25 ? 1 : 2;
+}
+const veilAmt = () => [0, 0.08, 0.32][vision()];
+
+const API = {
+  hasRelic(id){ return G.p.relics.includes(id) },
+  log(s){ G.logs.unshift(s); if(G.logs.length>40) G.logs.pop() },
+  healLight(v){ const before=G.p.light; G.p.light=Math.min(G.p.max, G.p.light+v); floatText('+'+(G.p.light-before),'var(--light)','#hud') },
+  addShadow(v){ G.p.shadow += v },
+  gainBlock(v){ G.b.block += v },
+  draw(n){
+    const b=G.b;
+    for(let i=0;i<n;i++){
+      if(!b.drawPile.length){ if(!b.discard.length) break; b.drawPile=shuffle(b.discard); b.discard=[] }
+      b.hand.push(b.drawPile.pop());
+    }
+  },
+  hitEnemy(v){
+    const e=G.b.e; v=Math.max(0,Math.round(v));
+    const blocked=Math.min(e.block,v); e.block-=blocked; const dmg=v-blocked;
+    e.hp=Math.max(0,e.hp-dmg);
+    floatText(dmg>0?'-'+dmg:'막힘', dmg>0?'var(--red)':'var(--blue)', '#eart');
+    const el=$('#eart'); if(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),150)}
+  },
+};
+
+function floatText(t,color,sel){
+  const el=$(sel); if(!el) return;
+  const r=el.getBoundingClientRect();
+  const f=document.createElement('div'); f.className='float'; f.textContent=t; f.style.color=color;
+  f.style.left=(r.left+r.width/2-20+R(30))+'px'; f.style.top=(r.top+r.height/2-10)+'px';
+  document.body.appendChild(f); setTimeout(()=>f.remove(),900);
+}
+
+// ===================== 렌더: HUD/어둠 =====================
+function renderHUD(){
+  const h=$('#hud'); h.style.display='flex';
+  const p=G.p, cap=shadowCap();
+  h.innerHTML = `
+    <div class="stat">🔥 <div class="bar light"><i style="width:${p.light/p.max*100}%"></i><b>빛 ${p.light} / ${p.max}</b></div></div>
+    <div class="stat">🌑 <div class="bar shadow"><i style="width:${Math.min(100,p.shadow/cap*100)}%"></i><b>그림자 ${p.shadow} / ${cap}</b></div></div>
+    <div class="stat">🛢️ 기름 ${p.oil}</div>
+    <div class="stat">🗺️ ${Math.min(G.floor+1,FLOORS)}층 / ${FLOORS}</div>
+    <div class="stat">🂠 덱 ${p.deck.length}</div>
+    <div class="relics">${p.relics.map(r=>`<span class="relic" title="${RELICS[r].nm}: ${RELICS[r].d}">${RELICS[r].ic}</span>`).join('')}</div>`;
+  const vis=vision();
+  const ratio = G.p.light/G.p.max - (G.b&&G.b.veiled>0?0.25:0);
+  const a = Math.max(0, Math.min(0.92, (0.75-ratio)*1.25));
+  const rad = 25 + Math.max(0,ratio)*70;
+  $('#dark').style.background = `radial-gradient(circle at 50% 55%, rgba(0,0,0,0) ${rad}%, rgba(0,0,0,${a}) ${rad+30}%)`;
+  document.body.classList.toggle('flicker', vis===2);
+}
+
+// ===================== 지도 =====================
+function showMap(){
+  G.b=null; renderHUD();
+  const vis=vision();
+  let html=`<div class="panel"><h2>어둠의 탑</h2><p class="muted" style="margin:6px 0 0">위로 올라가 <b>밤의 군주</b>를 쓰러뜨리세요. 빛이 약하면(<b>${vis===2?'지금처럼 ':''}25% 미만</b>) 앞길이 보이지 않습니다.</p></div><div class="panel map">`;
+  G.map.forEach((nodes,f)=>{
+    html+=`<div class="floor"><span class="fl">${f+1}층</span>`;
+    nodes.forEach((n,i)=>{
+      const isNext=f===G.floor, done=f<G.floor, chosen=G.path[f]===i;
+      const hidden = f>G.floor && (vis===2 || (vis===1 && f>G.floor+1)) && n!=='boss';
+      const nd=NODE[n];
+      html+=`<button class="node ${done?'done':''} ${chosen?'cur':''}" ${isNext?`onclick="enterNode(${i})"`:'disabled'}>
+        <span class="ic">${hidden?'❓':nd.ic}</span>${hidden?'???':nd.nm}</button>`;
+    });
+    html+=`</div>`;
+  });
+  html+=`</div><div class="row"><button onclick="showDeck()">덱 보기</button></div>`;
+  $('#main').innerHTML=html;
+}
+function enterNode(i){
+  G.path[G.floor]=i;
+  const n=G.map[G.floor][i];
+  if(n==='battle') startBattle(pick(NORMAL));
+  else if(n==='elite') startBattle(pick(ELITE));
+  else if(n==='boss') startBattle('lord');
+  else if(n==='rest') showRest();
+  else if(n==='shop') showShop();
+  else showEvent();
+}
+function advance(){ G.floor++; showMap(); }
+
+function showDeck(back='showMap'){
+  renderHUD();
+  $('#main').innerHTML=`<div class="panel"><h2>덱 (${G.p.deck.length}장)</h2></div>
+    <div class="hand">${G.p.deck.map(c=>cardHTML(c,0)).join('')}</div>
+    <div class="row" style="justify-content:center"><button onclick="${back}()">돌아가기</button></div>`;
+}
+
+// ===================== 카드 =====================
+function cardVal(c){ return CARDS[c.id].v[c.up?1:0] }
+function cardCost(c){
+  let cost=CARDS[c.id].c;
+  if(G.b && G.hasRelic('moth') && CARDS[c.id].t==='atk' && !G.b.mothUsed) cost=0;
+  return cost;
+}
+function cardHTML(c, amt, attrs=''){
+  const C=CARDS[c.id], cost=cardCost(c);
+  return `<button class="card ${C.t} ${c.up?'up':''}" ${attrs}>
+    <span class="cost ${cost===0?'zero':''}">${cost}</span>
+    <span class="nm">${C.nm}${c.up?'+':''}</span>
+    <span class="ty">${TYPE_NM[C.t]}${C.exhaust?' · 소멸':''}</span>
+    <span class="ds">${veil(C.d(cardVal(c)), amt, c.id)}</span></button>`;
+}
+
+// ===================== 전투 =====================
+function startBattle(id){
+  const E=ENEMIES[id];
+  const scale = 1 + G.floor*0.1;
+  const hp = E.boss ? E.hp : Math.round(E.hp*scale);
+  G.b = {
+    id, e:{...E, hp, maxhp:hp, block:0, str:0, weak:0, step:R(E.pat.length)},
+    drawPile:shuffle(G.p.deck.map(c=>({...c}))), discard:[], hand:[], exhaust:[],
+    block:0, turn:0, reveal:false, reflect:false, regen:0, veiled:0, mothUsed:false
+  };
+  if(E.boss) G.b.e.step=0;
+  G.logs=[`${E.nm}이(가) 어둠에서 나타났다.`];
+  if(G.hasRelic('glass')) G.healLight(6);
+  startTurn();
+}
+function startTurn(){
+  const b=G.b; b.turn++; b.block=0; b.reveal=false; b.reflect=false; b.mothUsed=false;
+  if(b.regen) { G.healLight(b.regen); G.log(`등불이 빛을 더한다 (+${b.regen})`) }
+  G.draw(5);
+  renderBattle();
+}
+function intentOf(e){ return e.pat[e.step % e.pat.length] }
+function intentText(e, vis){
+  const it=intentOf(e), [k,v,n]=it;
+  const atk = x => Math.max(0, Math.floor((x+e.str) * (e.weak>0?0.6:1)));
+  const full = {
+    atk:`⚔️ 공격 ${atk(v)}`, multi:`⚔️ 공격 ${atk(v)} × ${n}`, def:`🛡️ 방어 ${v}`,
+    drain:`🩸 빛 흡수 ${atk(v)}`, buff:`💪 힘 +2`, veil:`🌫️ 장막 (시야 악화 2턴)`
+  }[k];
+  if(vis===0) return full;
+  if(vis===1) return full.split(' ')[0]+' ?';
+  return '❓ 알 수 없음';
+}
+function renderBattle(){
+  renderHUD();
+  const b=G.b, e=b.e;
+  let vis=vision();
+  const intentVis = (b.reveal||G.hasRelic('firefly')) ? 0 : vis;
+  const amt=veilAmt();
+  const hpTxt = vis===0 ? `${e.hp} / ${e.maxhp}` : vis===1 ? `약 ${Math.round(e.hp/e.maxhp*10)*10}%` : '???';
+  const tags=[];
+  if(e.block) tags.push(`🛡️ ${e.block}`);
+  if(e.str) tags.push(`💪 힘 ${e.str}`);
+  if(e.weak) tags.push(`🥀 약화 ${e.weak}`);
+  const ptags=[];
+  if(b.block) ptags.push(`🛡️ 방어도 ${b.block}`);
+  if(b.reflect) ptags.push(`🪞 반사`);
+  if(b.regen) ptags.push(`🕯️ 매 턴 +${b.regen}`);
+  if(b.veiled) ptags.push(`🌫️ 장막 ${b.veiled}턴`);
+  if(b.reveal) ptags.push(`👁️ 응시 중`);
+  const over = G.p.shadow >= shadowCap();
+  $('#main').innerHTML = `
+    <div class="panel enemy">
+      <div class="intent">${intentText(e,intentVis)}</div>
+      <div class="art" id="eart">${vis===2?'<span style="opacity:.35">'+e.art+'</span>':e.art}</div>
+      <div><b>${veil(e.nm,amt,'n')}</b>${e.elite?' <span class="muted">[정예]</span>':''}${e.boss?' <span class="muted">[보스]</span>':''}</div>
+      <div class="bar ehp" style="width:220px">${vis<2?`<i style="width:${e.hp/e.maxhp*100}%"></i>`:''}<b>${hpTxt}</b></div>
+      <div class="tags">${tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+    </div>
+    <div class="playerbox">
+      <div class="tags">${ptags.map(t=>`<span class="tag">${t}</span>`).join('') || '<span class="muted" style="font-size:12px">등불지기</span>'}</div>
+      ${over?'<span class="tag" style="color:var(--shadow);border-color:var(--shadow)">⚠️ 그림자가 넘친다 — 턴 종료 시 폭주!</span>':''}
+    </div>
+    <div class="hand">${b.hand.map((c,i)=>{
+      const cost=cardCost(c);
+      const can = G.p.light > cost;
+      return cardHTML(c, amt, `onclick="playCard(${i})" ${can?'':'disabled title="빛이 부족합니다 (빛이 0이 되면 죽습니다)"'}`);
+    }).join('')}</div>
+    <div class="row" style="justify-content:center">
+      <button class="primary" onclick="endTurn()">턴 종료 <kbd>E</kbd></button>
+      <span class="muted" style="font-size:12px">뽑을 카드 ${b.drawPile.length} · 버린 카드 ${b.discard.length}</span>
+    </div>
+    <div class="panel log">${G.logs.slice(0,8).map(l=>`<div>${veil(l,amt*0.6,'l')}</div>`).join('')}</div>`;
+}
+function playCard(i){
+  const b=G.b, c=b.hand[i], C=CARDS[c.id], cost=cardCost(c);
+  if(G.p.light<=cost) return;
+  if(C.t==='atk' && G.hasRelic('moth')) b.mothUsed=true;
+  G.p.light -= cost;
+  if(cost>0) G.addShadow(cost);       // 태운 빛은 그림자가 된다
+  b.hand.splice(i,1);
+  C.play(G, cardVal(c));
+  (C.exhaust?b.exhaust:b.discard).push(c);
+  G.log(`${C.nm}${c.up?'+':''} 사용${cost?` (빛 -${cost})`:''}`);
+  if(b.e.hp<=0) return winBattle();
+  renderBattle();
+}
+function endTurn(){
+  const b=G.b, e=b.e;
+  b.discard.push(...b.hand); b.hand=[];
+  // 그림자 폭주
+  if(G.p.shadow >= shadowCap()){
+    G.p.shadow -= 25; G.p.light -= 12;
+    G.log('그림자가 폭주하여 당신을 할퀸다! (빛 -12)');
+    document.body.classList.add('shake'); setTimeout(()=>document.body.classList.remove('shake'),300);
+    if(G.p.light<=0) return lose('자신의 그림자에 삼켜졌다');
+  }
+  // 적 행동
+  e.block=0;
+  const [k,v,n]=intentOf(e);
+  const atk = x => Math.max(0, Math.floor((x+e.str)*(e.weak>0?0.6:1)));
+  const hitPlayer = dmg => {
+    const blocked=Math.min(b.block,dmg); b.block-=blocked; const real=dmg-blocked;
+    if(b.reflect && blocked>0){ G.hitEnemy(blocked); G.log(`거울막이 ${blocked} 피해를 되돌렸다`) }
+    G.p.light -= real; if(real>0) floatText('-'+real,'var(--red)','#hud');
+    return real;
+  };
+  if(k==='atk'){ const r=hitPlayer(atk(v)); G.log(`${e.nm}의 공격: 빛 -${r}`) }
+  else if(k==='multi'){ let t=0; for(let i=0;i<n;i++) t+=hitPlayer(atk(v)); G.log(`${e.nm}의 연속 공격: 빛 -${t}`) }
+  else if(k==='def'){ e.block+=v; G.log(`${e.nm}이(가) 방어 태세를 취했다 (+${v})`) }
+  else if(k==='drain'){ const r=hitPlayer(atk(v)); e.hp=Math.min(e.maxhp,e.hp+r); G.log(`${e.nm}이(가) 빛을 빨아들였다: 빛 -${r}`) }
+  else if(k==='buff'){ e.str+=2; G.log(`${e.nm}이(가) 힘을 모은다 (힘 +2)`) }
+  else if(k==='veil'){ b.veiled=2; G.log(`${e.nm}이(가) 장막을 드리웠다. 앞이 흐려진다…`) }
+  if(e.hp<=0) return winBattle();
+  if(G.p.light<=0) return lose(`${e.nm}에게 빛을 모두 빼앗겼다`);
+  if(e.weak>0) e.weak--;
+  if(b.veiled>0 && k!=='veil') b.veiled--;
+  e.step++;
+  startTurn();
+}
+document.addEventListener('keydown',ev=>{ if((ev.key==='e'||ev.key==='E') && G && G.b && G.b.e.hp>0 && $('#main .hand')) endTurn() });
+
+function winBattle(){
+  const e=G.b.e; G.b=null;
+  if(G.hasRelic('ash')) G.healLight(8);
+  if(e.boss){ G.won=true; return endScreen(true) }
+  const oil = e.elite ? 35+R(15) : 12+R(10);
+  G.p.oil += oil;
+  // 전투 후 그림자는 절반만 남는다
+  G.p.shadow = Math.floor(G.p.shadow/2);
+  let relic=null;
+  if(e.elite){ const left=Object.keys(RELICS).filter(r=>!G.p.relics.includes(r)); if(left.length){ relic=pick(left); G.p.relics.push(relic) } }
+  const choices = shuffle([...REWARD_POOL]).slice(0,3).map(id=>({id,up:Math.random()<0.12+G.floor*0.02}));
+  renderHUD();
+  $('#main').innerHTML=`<div class="panel center"><h2>${e.nm} 격퇴!</h2>
+    <p>🛢️ 기름 +${oil}${relic?`<br>유물 획득: ${RELICS[relic].ic} <b>${RELICS[relic].nm}</b> — ${RELICS[relic].d}`:''}<br><span class="muted">남은 그림자는 절반으로 줄어든다.</span></p>
+    <p>기억 하나를 덱에 더하세요:</p></div>
+    <div class="hand">${choices.map((c,i)=>cardHTML(c,0,`onclick='takeCard(${JSON.stringify(c)})'`)).join('')}</div>
+    <div class="row" style="justify-content:center"><button onclick="advance()">건너뛰기</button></div>`;
+}
+function takeCard(c){ G.p.deck.push(c); advance() }
+
+// ===================== 모닥불 =====================
+function showRest(){
+  renderHUD();
+  const heal=Math.round(G.p.max*0.35);
+  $('#main').innerHTML=`<div class="panel center"><h2>🔥 모닥불</h2>
+    <p>꺼져가는 모닥불이 있다. 무엇을 하겠는가?</p>
+    <div class="row" style="justify-content:center">
+      <button class="primary" onclick="G.healLight(${heal});G.p.shadow=0;advance()">불을 쬔다 (빛 +${heal}, 그림자 정화)</button>
+      <button onclick="showUpgrade()">심지를 다듬는다 (카드 강화)</button>
+      <button onclick="G.p.max+=6;G.p.light+=6;advance()">불씨를 삼킨다 (최대 빛 +6)</button>
+    </div></div>`;
+}
+function showUpgrade(){
+  const list=G.p.deck.map((c,i)=>[c,i]).filter(([c])=>!c.up);
+  $('#main').innerHTML=`<div class="panel center"><h2>강화할 카드를 고르세요</h2></div>
+    <div class="hand">${list.map(([c,i])=>cardHTML({...c,up:true},0,`onclick="G.p.deck[${i}].up=true;advance()"`)).join('')}</div>
+    <div class="row" style="justify-content:center"><button onclick="showRest()">취소</button></div>`;
+}
+
+// ===================== 상점 =====================
+function showShop(){
+  renderHUD();
+  if(!G.shop || G.shop.floor!==G.floor){
+    const relicLeft=Object.keys(RELICS).filter(r=>!G.p.relics.includes(r));
+    G.shop={floor:G.floor, cards:shuffle([...REWARD_POOL]).slice(0,4).map(id=>({id,up:false,price:25+R(25),sold:false})),
+      relic: relicLeft.length?pick(relicLeft):null, relicSold:false, removeUsed:false};
+  }
+  const s=G.shop, oil=G.p.oil;
+  $('#main').innerHTML=`<div class="panel center"><h2>🛢️ 기름 상인</h2>
+    <p class="muted">"빛은 팔지 않아. 하지만 빛을 오래 태울 방법은 팔지."</p></div>
+    <div class="hand">${s.cards.map((c,i)=>`<div class="center" style="gap:6px">${cardHTML(c,0,`onclick="buyCard(${i})" ${c.sold||oil<c.price?'disabled':''}`)}<span>${c.sold?'판매됨':'🛢️ '+c.price}</span></div>`).join('')}</div>
+    <div class="panel row" style="justify-content:center">
+      ${s.relic?`<button onclick="buyRelic()" ${s.relicSold||oil<75?'disabled':''}>${RELICS[s.relic].ic} ${RELICS[s.relic].nm} — ${RELICS[s.relic].d} (🛢️ 75)</button>`:''}
+      <button onclick="G.p.oil-=30;G.healLight(25);showShop()" ${oil<30||G.p.light>=G.p.max?'disabled':''}>등잔에 기름 붓기: 빛 +25 (🛢️ 30)</button>
+      <button onclick="showRemove()" ${s.removeUsed||oil<50?'disabled':''}>기억 하나 지우기 (🛢️ 50)</button>
+      <button class="primary" onclick="advance()">떠난다</button>
+    </div>`;
+}
+function buyCard(i){ const c=G.shop.cards[i]; if(c.sold||G.p.oil<c.price) return; G.p.oil-=c.price; c.sold=true; G.p.deck.push({id:c.id,up:false}); showShop() }
+function buyRelic(){ G.p.oil-=75; G.p.relics.push(G.shop.relic); G.shop.relicSold=true; showShop() }
+function showRemove(back){
+  $('#main').innerHTML=`<div class="panel center"><h2>지울 기억을 고르세요</h2></div>
+    <div class="hand">${G.p.deck.map((c,i)=>cardHTML(c,0,`onclick="removeCard(${i},${back?1:0})"`)).join('')}</div>
+    <div class="row" style="justify-content:center"><button onclick="${back?'advance':'showShop'}()">취소</button></div>`;
+}
+function removeCard(i,fromEvent){
+  if(G.p.deck.length<=5) return alert('덱은 최소 5장이 필요합니다.');
+  G.p.deck.splice(i,1);
+  if(fromEvent) advance(); else { G.p.oil-=50; G.shop.removeUsed=true; showShop() }
+}
+
+// ===================== 사건 =====================
+const EVENTS = [
+  {t:'속삭이는 거울', d:'거울 속의 당신이 웃는다. "내게 빛을 조금 나눠주면, 어둠을 다루는 법을 알려주지."',
+   o:[['최대 빛 -8, [그림자 해방+] 획득',()=>{G.p.max-=8;G.p.light=Math.min(G.p.light,G.p.max);G.p.deck.push({id:'release',up:true})}],
+      ['거울을 깨뜨린다 (빛 -5, 기름 +25)',()=>{G.p.light=Math.max(1,G.p.light-5);G.p.oil+=25}],
+      ['지나친다',()=>{}]]},
+  {t:'떠도는 기름장수', d:'등이 굽은 노인이 낡은 통을 두드린다. "네 빛, 아주 맛있어 보이는군."',
+   o:[['빛 15를 판다 (기름 +45)',()=>{G.p.light=Math.max(1,G.p.light-15);G.p.oil+=45}],
+      ['기름 20으로 빛 +20',()=>{if(G.p.oil>=20){G.p.oil-=20;G.healLight(20)}}],
+      ['무시한다',()=>{}]]},
+  {t:'잊힌 제단', d:'제단 위에 아무것도 적히지 않은 비석이 있다. 기억 하나를 묻으면 마음이 가벼워질 것 같다.',
+   o:[['기억 하나를 묻는다 (카드 제거)',()=>'remove'],['기도한다 (빛 +12)',()=>G.healLight(12)]]},
+  {t:'꺼진 등불의 영혼', d:'당신보다 먼저 올라온 등불지기의 잔해다. 그의 등잔에 아직 온기가 남아 있다.',
+   o:[['등잔을 취한다 (최대 빛 +10, 그림자 +20)',()=>{G.p.max+=10;G.p.light+=10;G.p.shadow+=20}],
+      ['명복을 빈다 (무작위 카드 하나 강화)',()=>{const l=G.p.deck.filter(c=>!c.up);if(l.length)pick(l).up=true}]]},
+  {t:'그림자 웅덩이', d:'바닥에 고인 검은 물이 당신의 그림자를 부른다.',
+   o:[['그림자를 담근다 (그림자 0, 빛 +10)',()=>{G.p.shadow=0;G.healLight(10)}],
+      ['손을 넣는다 (50%: 유물 / 50%: 빛 -15)',()=>{if(Math.random()<.5){const l=Object.keys(RELICS).filter(r=>!G.p.relics.includes(r));if(l.length)G.p.relics.push(pick(l))}else G.p.light=Math.max(1,G.p.light-15)}],
+      ['물러난다',()=>{}]]},
+];
+function showEvent(){
+  renderHUD();
+  const ev=pick(EVENTS);
+  G.curEvent=ev;
+  $('#main').innerHTML=`<div class="panel center"><h2>❔ ${ev.t}</h2><p>${veil(ev.d,veilAmt(),'ev')}</p>
+    <div class="row" style="justify-content:center;flex-direction:column">${ev.o.map((o,i)=>`<button onclick="chooseEvent(${i})">${o[0]}</button>`).join('')}</div></div>`;
+}
+function chooseEvent(i){
+  const r=G.curEvent.o[i][1]();
+  if(r==='remove') return showRemove(true);
+  advance();
+}
+
+// ===================== 종료 =====================
+function lose(why){ G.b=null; endScreen(false, why) }
+function endScreen(win, why){
+  renderHUD();
+  $('#dark').style.background = win ? 'radial-gradient(circle, rgba(255,207,107,.08), rgba(0,0,0,0))' : 'rgba(0,0,0,.55)';
+  document.body.classList.remove('flicker');
+  $('#main').innerHTML=`<div class="panel center" style="padding:40px">
+    <h1>${win?'🌅 새벽이 왔다':'🕯️ 등불이 꺼졌다'}</h1>
+    <p>${win?'밤의 군주가 무너지고, 탑 꼭대기에 당신의 등불이 걸렸다.<br>세상은 다시 빛을 기억한다.':`${why}.<br>${G.floor+1}층에서 어둠이 당신을 삼켰다.`}</p>
+    <p class="muted">남은 빛 ${Math.max(0,G.p.light)} · 덱 ${G.p.deck.length}장 · 유물 ${G.p.relics.length}개</p>
+    <button class="primary" onclick="newGame()">다시 등불을 든다</button></div>`;
+}
+
+// ===================== 타이틀 =====================
+function title(){
+  $('#main').innerHTML=`<div class="panel center" style="padding:36px 20px">
+    <div style="font-size:64px" class="flicker">🏮</div>
+    <h1>등불지기</h1>
+    <p class="muted">빛이 곧 생명이고, 마나이며, 시야인 덱빌딩 RPG</p>
+    <ul class="rules">
+      <li><b style="color:var(--light)">빛</b> = 체력 = 마나. 카드를 쓰려면 빛을 태워야 하고, 맞아도 빛이 줄어듭니다. 0이 되면 끝.</li>
+      <li><b>빛이 줄면 세상이 어두워집니다.</b> 50% 미만이면 적의 공격 수치가, 25% 미만이면 의도·체력·카드 설명과 앞길이 보이지 않습니다.</li>
+      <li><b style="color:var(--shadow)">그림자</b>: 태운 빛은 그림자로 쌓입니다. <b>그림자 해방</b>으로 한 번에 터뜨릴 수 있지만, 한도를 넘긴 채 턴을 마치면 그림자가 <b>당신</b>을 공격합니다.</li>
+      <li>강하게 싸울수록 어두워진다 — 아낄 것인가, 태울 것인가.</li>
+    </ul>
+    <button class="primary" style="font-size:18px;padding:12px 28px" onclick="newGame()">등불을 든다</button></div>`;
+}
+title();
+</script>
+</body>
+</html>
