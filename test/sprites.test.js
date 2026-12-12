@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CELL, MARGIN, BOARD_W, BOARD_H, ICON, PIECE_SIZE, toPixel } from '../js/view/sprites.js';
+import { CELL, MARGIN, BOARD_W, BOARD_H, ICON, PIECE_SIZE, PIECE_SCALE, toPixel } from '../js/view/sprites.js';
 
 test('board geometry', () => {
   assert.equal(CELL, 30);
@@ -16,12 +16,13 @@ test('toPixel maps intersections and flips for cho', () => {
   assert.deepEqual(toPixel(4, 1, true), { px: 142, py: 262 });
 });
 
-test('every piece kind has a 16x16 pixel picture in the palette letters', () => {
+test('every piece kind has a 40x40 fine pixel picture (drawn at 2x) in the palette letters', () => {
+  assert.equal(PIECE_SCALE, 2);
   for (const kind of ['king', 'cha', 'po', 'ma', 'sang', 'sa', 'jol']) {
     const icon = ICON[kind];
-    assert.equal(icon.length, 16, kind);
-    for (const row of icon) assert.match(row, /^[.#abkwg]{16}$/, `${kind}: ${row}`);
-    assert.ok(icon.join('').replace(/\./g, '').length > 40, `${kind} is not empty`);
+    assert.equal(icon.length, 40, kind);
+    for (const row of icon) assert.match(row, /^[.#abw]{40}$/, `${kind}: ${row}`);
+    assert.ok(icon.join('').replace(/\./g, '').length > 300, `${kind} is not empty`);
   }
 });
 

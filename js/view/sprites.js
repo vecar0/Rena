@@ -1,6 +1,8 @@
 // 도트 그림: 판, 말, 지형. 모든 좌표는 무대 픽셀(정수) 단위다.
 // 말은 진영 색 도트 그림(글자 없음). 말과 판 바탕은 한 번 픽셀 단위로 그려 캐시하고, 매 프레임에는 캐시를 찍기만 한다.
 
+import { ICON } from './icons.js';
+
 export const CELL = 30;
 export const MARGIN = 22;
 export const BOARD_W = 8 * CELL + 2 * MARGIN;
@@ -9,135 +11,9 @@ export const BOARD_H = 9 * CELL + 2 * MARGIN;
 // 실제 장기알처럼 크기가 다르다: 궁이 가장 크고, 사와 졸이 가장 작다.
 export const PIECE_SIZE = { king: 30, cha: 28, po: 28, ma: 28, sang: 28, sa: 26, jol: 26 };
 
-// 말 그림 16x16. '#' 테두리, a 진영색, b 진영 밝은색, k 먹, w 흰빛, g 금, '.' 비움
-export const ICON = {
-  king: [ // 왕관
-    '................',
-    '..#....#....#...',
-    '.#g#..#g#..#g#..',
-    '.#gg#.#g#.#gg#..',
-    '.#ggg#ggg#ggg#..',
-    '.#ggggggggggg#..',
-    '.#gwgggaggggg#..',
-    '.#ggggaaagggg#..',
-    '.#gggggaggggg#..',
-    '.#############..',
-    '.#aaaaaaaaaaa#..',
-    '.#abababababa#..',
-    '.#aaaaaaaaaaa#..',
-    '.#############..',
-    '................',
-    '................',
-  ],
-  cha: [ // 깃발 단 전차
-    '......#.........',
-    '......#aa#......',
-    '......#aaa#.....',
-    '......#aa#......',
-    '......#.........',
-    '.#############..',
-    '.#bbbbbbbbbbb#..',
-    '.#aaaaaaaaaaa#..',
-    '.#aaaaaaaaaaa#..',
-    '.#############..',
-    '..###....###....',
-    '.#kwk#..#kwk#...',
-    '.#wkw#..#wkw#...',
-    '.#kwk#..#kwk#...',
-    '..###....###....',
-    '................',
-  ],
-  po: [ // 연기 뿜는 대포
-    '.............ww.',
-    '...........##.w.',
-    '.........##ab#..',
-    '.......##abba#..',
-    '.....##abbaa#...',
-    '...##abbaaa#....',
-    '..#abbaaa##.....',
-    '..#aaaa##.......',
-    '...####.........',
-    '....###.........',
-    '..#kgggk#.......',
-    '.#kgkgkgk#......',
-    '.#gkgggkg#......',
-    '.#kgkgkgk#......',
-    '..#kgggk#.......',
-    '...#####........',
-  ],
-  ma: [ // 갈기 날리는 말머리
-    '......##.#......',
-    '.....#a##a#.....',
-    '....#aaaaaa#....',
-    '...#aaaaaaaa#...',
-    '..#aawkaaaaab#..',
-    '.#aaaaaaaaaabb#.',
-    '#aaaaaaaaaaabb#.',
-    '#kaaa###aaaabb#.',
-    '.###...#aaaabb#.',
-    '.......#aaaabb#.',
-    '......#aaaaabb#.',
-    '......#aaaaab#..',
-    '.....#aaaaaab#..',
-    '.....#aaaaaaa#..',
-    '.....#########..',
-    '................',
-  ],
-  sang: [ // 상아 달린 코끼리
-    '................',
-    '.....######.....',
-    '...##aaaaaa##...',
-    '..#aaaaaaaaaa#..',
-    '.#abaaaaaaaaaa#.',
-    '.#abwkaaaaaaaa#.',
-    '.#aaaaaaaaaaaa#.',
-    '#aawaaaaaaaaaa#.',
-    '#a#wwaaaaaaaaa#.',
-    '#a#.##aaaaaaaa#.',
-    '#a#..#aaa##aaa#.',
-    '#a#..#aaa##aaa#.',
-    '.##..#aaa##aaa#.',
-    '.....#kkk##kkk#.',
-    '.....##########.',
-    '................',
-  ],
-  sa: [ // 갓 쓴 호위
-    '................',
-    '......####......',
-    '.....#kkkk#.....',
-    '..############..',
-    '...#kkkkkkkk#...',
-    '....#wwwwww#....',
-    '....#wkwwkw#....',
-    '....#wwwwww#....',
-    '.....#wwww#.....',
-    '...##aaaaaa##...',
-    '..#aabaaaabaa#..',
-    '..#aabaaaabaa#..',
-    '..#aaaaggaaaa#..',
-    '..#aaaaaaaaaa#..',
-    '..############..',
-    '................',
-  ],
-  jol: [ // 창 든 병졸
-    '.............#..',
-    '............#w#.',
-    '.....###.....#..',
-    '....#aaa#....#..',
-    '...#aaaaa#...#..',
-    '...#######...#..',
-    '...#wwwww#...#..',
-    '...#wkwkw#...#..',
-    '...#wwwww#..##..',
-    '....#www#..#a#..',
-    '..##aaaaa##a#...',
-    '.#aabaaabaa#....',
-    '.#aabaaabaa#....',
-    '.#aaaaaaaaa#....',
-    '.###########....',
-    '................',
-  ],
-};
+// 말 그림은 icons.js (40x40, 무대의 2배 해상도). 말 스프라이트만 2배로 만들어 판보다 촘촘한 도트로 찍는다.
+export { ICON };
+export const PIECE_SCALE = 2;
 
 export const COLOR = {
   outline: '#1a0f08', select: '#ffe14a',
@@ -188,45 +64,43 @@ const pieceCache = new Map();
 function pieceSprite(side, kind, flash) {
   const key = `${side}/${kind}/${flash}`;
   if (pieceCache.has(key)) return pieceCache.get(key);
-  const S = PIECE_SIZE[kind], r = S / 2, cut = Math.round(S * 0.3);
-  const W = S + 2, H = S + 6, cx = W / 2, cy = r + 1;
+  const K = PIECE_SCALE; // 말 스프라이트는 무대보다 K배 촘촘하다
+  const S = PIECE_SIZE[kind] * K, r = S / 2, cut = Math.round(S * 0.3);
+  const W = S + 2 * K, H = S + 6 * K, cx = W / 2, cy = r + K;
   const pal = COLOR[side];
   const b = buffer(W, H);
   const face = flash ? '#ffffff' : '#f3e2b8';
-  const grain = flash ? '#ffffff' : '#e7d09f';
+  const grain = flash ? '#ffffff' : '#e9d4a4';
   const hi = flash ? '#ffffff' : '#fff8de';
   const shade = flash ? '#e8e8f0' : '#bf9558';
-  const ring = kind === 'king' ? '#e8b830' : pal.lacquer;
+  const ring = flash ? '#ffffff' : kind === 'king' ? '#e8b830' : pal.lacquer;
+  const ringDark = flash ? '#ffffff' : kind === 'king' ? '#a8761a' : pal.line;
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
     let body = false, outline = false;
-    for (let k = 0; k <= 3; k++) { // 옆면 두께 3px + 외곽선
+    for (let k = 0; k <= 3 * K; k++) { // 옆면 두께 + 외곽선
       if (inOct(dx, dy - k, r, cut)) body = true;
-      if (inOct(dx, dy - k, r + 1, cut)) outline = true;
+      if (inOct(dx, dy - k, r + K, cut)) outline = true;
     }
     if (inOct(dx, dy, r, cut)) {
-      if (!inOct(dx, dy, r - 1, cut)) b.set(x, y, dx + dy < 0 ? hi : shade); // 윗면 베벨
-      else if (kind === 'king' && !inOct(dx, dy, r - 2, cut)) b.set(x, y, flash ? '#ffffff' : pal.lacquer);
-      else if (!inOct(dx, dy, r - 3, cut) && inOct(dx, dy, r - 2, cut)) b.set(x, y, flash ? '#ffffff' : ring); // 옻칠 테
-      else b.set(x, y, (y * 5 + Math.floor((x + y * 0.4) / 4)) % 7 === 0 ? grain : face); // 회양목 결
-    } else if (body) b.set(x, y, dy > r + 1.5 ? '#5c3d1c' : '#8c6233');
+      if (!inOct(dx, dy, r - K, cut)) b.set(x, y, dx + dy < 0 ? hi : shade); // 윗면 베벨
+      else if (!inOct(dx, dy, r - 2.5 * K, cut)) b.set(x, y, inOct(dx, dy, r - 1.5 * K, cut) ? ring : ringDark); // 옻칠 테
+      else b.set(x, y, (y * 7 + Math.floor((x + y * 0.4) / 5)) % 11 === 0 ? grain : face); // 회양목 결
+    } else if (body) b.set(x, y, dy > r + 2 * K ? '#5c3d1c' : (x % 6 === 0 ? '#7a5329' : '#8c6233'));
     else if (outline) b.set(x, y, COLOR.outline);
   }
 
-  // 그림: 16x16 도트 그림을 진영 색으로 칠해 가운데 박는다. 빈 가장자리는 빼고 실제 그림 크기로 맞춘다.
-  const icon = ICON[kind];
-  const ink = { '#': pal.line, a: pal.main, b: pal.light, k: '#2b1a0e', w: '#fff8de', g: '#e8b830' };
-  const cols = icon.map((row) => [...row].map((c, x) => (c !== '.' ? x : -1))).flat().filter((x) => x >= 0);
-  const rows = icon.map((row, y) => (/[^.]/.test(row) ? y : -1)).filter((y) => y >= 0);
-  const ox = Math.round(cx - (Math.min(...cols) + Math.max(...cols) + 1) / 2);
-  const oy = Math.round(cy - (rows[0] + rows[rows.length - 1] + 1) / 2) - 1;
+  // 그림: 회색조 원화를 진영 색으로 칠해 가운데 박는다.
+  const icon = ICON[kind], n = icon.length;
+  const ink = { '#': pal.line, a: mixHex(pal.main, pal.line, 0.45), b: pal.main, w: pal.light };
+  const ox = Math.round(cx - n / 2), oy = Math.round(cy - n / 2) - K;
   icon.forEach((row, y) => [...row].forEach((c, x) => {
     if (c === '.') return;
     b.set(ox + x, oy + y, flash ? (c === '#' ? pal.main : '#ffffff') : ink[c]);
   }));
 
-  const sprite = { canvas: b.done(), cx, cy, r };
+  const sprite = { canvas: b.done(), cx: cx / K, cy: cy / K, r: r / K, w: W / K, h: H / K };
   pieceCache.set(key, sprite);
   return sprite;
 }
@@ -247,7 +121,7 @@ export function drawPiece(ctx, piece, px, py, { selected = false, ghost = false,
     ctx.fillRect(px - R, py - R, 2, 2 * R + 4);
     ctx.fillRect(px + R - 2, py - R, 2, 2 * R + 4);
   }
-  ctx.drawImage(s.canvas, Math.round(px - s.cx), Math.round(py - s.cy));
+  ctx.drawImage(s.canvas, Math.round(px - s.cx), Math.round(py - s.cy), s.w, s.h);
   ctx.restore();
 }
 

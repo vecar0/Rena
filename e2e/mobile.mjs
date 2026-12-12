@@ -20,7 +20,7 @@ try {
     const a = window.__debug.clientOf(0, 0), b = window.__debug.clientOf(1, 0), c = window.__debug.clientOf(0, 1);
     const lock = document.querySelector('#btn-lock').getBoundingClientRect();
     const bets = [...document.querySelectorAll('.bets button')].map((x) => x.getBoundingClientRect());
-    return { sw: document.documentElement.scrollWidth, dx: b.x - a.x, dy: c.y - a.y, lockBottom: lock.bottom, lockRight: lock.right,
+    return { sw: document.documentElement.scrollWidth, dx: Math.abs(b.x - a.x), dy: Math.abs(c.y - a.y), lockBottom: lock.bottom, lockRight: lock.right,
       betsIn: bets.every((r) => r.right <= 390 && r.left >= 0 && r.height >= 40) };
   });
   check(m.sw <= 390, `match screen has no horizontal scroll (${m.sw})`);

@@ -1,9 +1,11 @@
-/* 동시 장기 — 옻칠 상자 위에 놓인 회양목 장기판.
-   바탕은 칠흑 옻칠, 버튼은 장기알과 같은 팔각 회양목 조각, 진영 색은 주칠(한)과 청칠(초), 기세는 놋쇠. */
+/* 동시 장기 — 달밤의 궁궐 마당, 붉은 진영(한)과 푸른 진영(초)이 마주 선 한가운데에 놓인 회양목 장기판.
+   바탕은 도트 배경 그림(assets/backdrop.webp), 판넬은 단청 띠를 두른 밤빛 옻칠, 버튼은 장기알과 같은 팔각 회양목 조각. */
 :root {
-  --lacquer: #1e110d;
-  --lacquer-2: #2c1812;
-  --lacquer-3: #3b2219;
+  --lacquer: #141327;
+  --lacquer-2: rgba(22, 20, 44, 0.9);
+  --lacquer-3: #2e2a52;
+  --night-line: #0a0918;
+  --dancheong: repeating-linear-gradient(90deg, #2e8a6a 0 10px, #f3e2b8 10px 12px, #d8343a 12px 20px, #e8c04a 20px 22px, #2f78d6 22px 30px, #f3e2b8 30px 32px);
   --box: #f3e2b8;
   --box-hi: #fff8de;
   --box-shade: #bf9558;
@@ -16,7 +18,7 @@
   --brass: #d9a93a;
   --brass-hi: #f7d77a;
   --text: #f3e2b8;
-  --dim: #a88d6a;
+  --dim: #b4a6c8;
   --cut: 6px;
   --f-small: 12px 'Galmuri11', monospace;
   --f-body: 15px 'Galmuri14', 'Galmuri11', monospace;
@@ -26,7 +28,13 @@ html, body { margin: 0; min-height: 100%; background: var(--lacquer); color: var
 body {
   font: var(--f-body);
   /* 옻칠 바탕의 아주 옅은 붓결 */
-  background-image: repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0 2px, transparent 2px 7px);
+  /* 달밤의 궁궐 마당: 가운데와 아래는 어둡게 눌러 글자와 판이 또렷하게 */
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 62%, rgba(10,9,24,0.55), transparent 75%),
+    linear-gradient(180deg, rgba(10,9,24,0.1) 0%, rgba(10,9,24,0.35) 55%, rgba(10,9,24,0.9) 100%),
+    url('../assets/backdrop.webp') center 30% / cover no-repeat fixed,
+    var(--lacquer);
+  image-rendering: pixelated;
   -webkit-font-smoothing: none;
 }
 button, input { font: inherit; color: inherit; }
@@ -167,6 +175,7 @@ input#join-code { text-transform: uppercase; letter-spacing: 4px; min-width: 0; 
   #scr-match { padding-left: 0; padding-right: 0; }
   .bar, .clock, #controls, #draft { margin-left: 8px; margin-right: 8px; }
   #stage-wrap { height: min(calc(100vw * 1.103 + 2px), calc(100dvh - 200px)); }
+  #btn-resign { margin-right: 40px; }
 }
 @media (min-width: 900px) {
   #scr-match { flex-direction: row; align-items: flex-start; justify-content: center; }
@@ -201,3 +210,37 @@ body.pressure #turn-no { color: #ff8a7a; }
 @keyframes shiver { 50% { transform: translate(1px, -1px); } }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* ---- 단청 판넬: 위에 단청 띠, 귀는 도트처럼 깎는다 ---- */
+.bar, .rules, .result-card, #toast {
+  position: relative;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
+}
+.bar::before, .rules::before, .result-card::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--dancheong); box-shadow: 0 1px 0 var(--night-line);
+}
+.bar { padding-top: 10px; box-shadow: inset 0 0 0 2px var(--lacquer-3), inset 0 -3px 0 var(--night-line); }
+.rules { padding-top: 16px; }
+.result-card { padding-top: 28px; }
+
+/* 대국자 띠는 자기 진영 깃발 색으로 물든다 */
+.bar:has(.seal.han) { background: linear-gradient(90deg, rgba(168, 24, 40, 0.85), rgba(22, 20, 44, 0.92) 55%); box-shadow: inset 4px 0 0 var(--han), inset 0 0 0 2px #5a1424, inset 0 -3px 0 var(--night-line); }
+.bar:has(.seal.cho) { background: linear-gradient(90deg, rgba(28, 74, 160, 0.85), rgba(22, 20, 44, 0.92) 55%); box-shadow: inset 4px 0 0 var(--cho), inset 0 0 0 2px #142a5a, inset 0 -3px 0 var(--night-line); }
+.bar .nm { text-shadow: 2px 2px 0 var(--night-line); }
+
+/* 판은 양쪽 진영 등불빛을 받는다 */
+#stage { filter: drop-shadow(-14px 0 22px rgba(216, 52, 58, 0.35)) drop-shadow(14px 0 22px rgba(47, 120, 214, 0.35)) drop-shadow(0 14px 18px rgba(0, 0, 0, 0.7)); }
+
+/* 로비 현판은 궁궐 처마 아래 걸린 듯 */
+.sign { margin-top: 28px; }
+.sign-sub { color: #3a1a08; }
+.field { color: var(--text); text-shadow: 1px 1px 0 var(--night-line); }
+.room-say, .room-wait { color: var(--text); text-shadow: 2px 2px 0 var(--night-line); }
+.hint { color: var(--text); text-shadow: 1px 1px 0 var(--night-line); }
+.clock { color: var(--text); text-shadow: 1px 1px 0 var(--night-line); }
+.quiet { color: var(--dim); }
+.bets .lbl { color: var(--text); }
+/* 오른쪽 조작판도 단청 판넬 위에 놓는다 */
+#controls, #draft { position: relative; background: var(--lacquer-2); padding: 14px 10px 10px; box-shadow: inset 0 0 0 2px var(--lacquer-3), inset 0 -3px 0 var(--night-line);
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
+#controls::before, #draft::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--dancheong); }

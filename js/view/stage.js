@@ -1,5 +1,5 @@
-// 무대: 292x322 저해상도 캔버스 한 장. 판, 말, 계획 화살표, 오라, 이펙트 층, 컷인 층을 그린다.
-import { BOARD_W, BOARD_H, CELL, MARGIN, drawBoard, drawPiece, toPixel, pieceRadius } from './sprites.js';
+// 무대: 292x322 저해상도 좌표의 캔버스 한 장 (실제 픽셀은 K배: 말만 그 촘촘함을 쓴다). 판, 말, 계획 화살표, 오라, 이펙트 층, 컷인 층을 그린다.
+import { BOARD_W, BOARD_H, CELL, MARGIN, PIECE_SCALE as K, drawBoard, drawPiece, toPixel, pieceRadius } from './sprites.js';
 
 export const STAGE_W = BOARD_W + 8;
 export const STAGE_H = BOARD_H + 8;
@@ -9,8 +9,8 @@ const OY = (STAGE_H - BOARD_H) / 2;
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function createStage(canvas, { onPick = () => {} } = {}) {
-  canvas.width = STAGE_W;
-  canvas.height = STAGE_H;
+  canvas.width = STAGE_W * K;
+  canvas.height = STAGE_H * K;
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
 
@@ -43,9 +43,10 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
     const availH = parent ? parent.clientHeight || innerHeight : innerHeight;
     // 기기 픽셀 기준 정수배: 휴대폰(DPR 3)에서도 도트가 번지지 않는다.
     const dpr = globalThis.devicePixelRatio || 1;
-    st.scale = Math.max(1, Math.floor(Math.min((availW * dpr) / STAGE_W, (availH * dpr) / STAGE_H)));
-    canvas.style.width = (STAGE_W * st.scale) / dpr + 'px';
-    canvas.style.height = (STAGE_H * st.scale) / dpr + 'px';
+    const fitK = Math.min((availW * dpr) / canvas.width, (availH * dpr) / canvas.height);
+    st.scale = fitK >= 1 ? Math.floor(fitK) : fitK; // 아주 작은 화면만 정수배를 포기한다
+    canvas.style.width = (canvas.width * st.scale) / dpr + 'px';
+    canvas.style.height = (canvas.height * st.scale) / dpr + 'px';
   }
   fit();
   addEventListener('resize', fit);
@@ -73,10 +74,10 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
       sy = Math.round((Math.random() * 2 - 1) * st.shakePower * Math.min(1, k));
     }
     st.offset = { x: sx, y: sy };
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(K, 0, 0, K, 0, 0);
     ctx.fillStyle = '#16121c';
     ctx.fillRect(0, 0, STAGE_W, STAGE_H);
-    ctx.setTransform(1, 0, 0, 1, sx, sy);
+    ctx.setTransform(K, 0, 0, K, sx * K, sy * K);
     ctx.save();
     ctx.translate(OX, OY);
     drawBoard(ctx, st.terrain, t, st.flipped);
@@ -98,7 +99,7 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
       ctx.fillStyle = `rgba(10,6,20,${st.dim})`;
       ctx.fillRect(-8, -8, STAGE_W + 16, STAGE_H + 16);
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(K, 0, 0, K, 0, 0);
     for (const fn of st.overlays) fn(ctx, t);
     raf = requestAnimationFrame(frame);
   }
