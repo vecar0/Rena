@@ -16,7 +16,6 @@ await page.evaluate(async (zoom) => {
   await new Promise((r) => { link.onload = r; link.onerror = r; });
   const S = await import('/js/view/sprites.js');
   const { createMatch } = await import('/js/rules/setup.js');
-  await S.loadSpriteFonts();
   const W = S.BOARD_W + 90, H = S.BOARD_H;
   const c = document.createElement('canvas');
   c.width = W * zoom; c.height = H * zoom;

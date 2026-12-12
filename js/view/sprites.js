@@ -1,5 +1,5 @@
 // 도트 그림: 판, 말, 지형. 모든 좌표는 무대 픽셀(정수) 단위다.
-// 말과 판 바탕은 한 번 픽셀 단위로 그려 캐시하고, 매 프레임에는 캐시를 찍기만 한다.
+// 말은 진영 색 도트 그림(글자 없음). 말과 판 바탕은 한 번 픽셀 단위로 그려 캐시하고, 매 프레임에는 캐시를 찍기만 한다.
 
 export const CELL = 30;
 export const MARGIN = 22;
@@ -9,26 +9,142 @@ export const BOARD_H = 9 * CELL + 2 * MARGIN;
 // 실제 장기알처럼 크기가 다르다: 궁이 가장 크고, 사와 졸이 가장 작다.
 export const PIECE_SIZE = { king: 30, cha: 28, po: 28, ma: 28, sang: 28, sa: 26, jol: 26 };
 
-const both = (hanja, hangul) => ({ han: { hanja, hangul }, cho: { hanja, hangul } });
-export const GLYPH = {
-  king: { han: { hanja: '漢', hangul: '한' }, cho: { hanja: '楚', hangul: '초' } },
-  cha: both('車', '차'),
-  po: both('包', '포'),
-  ma: both('馬', '마'),
-  sang: both('象', '상'),
-  sa: both('士', '사'),
-  jol: { han: { hanja: '兵', hangul: '병' }, cho: { hanja: '卒', hangul: '졸' } },
+// 말 그림 16x16. '#' 테두리, a 진영색, b 진영 밝은색, k 먹, w 흰빛, g 금, '.' 비움
+export const ICON = {
+  king: [ // 왕관
+    '................',
+    '..#....#....#...',
+    '.#g#..#g#..#g#..',
+    '.#gg#.#g#.#gg#..',
+    '.#ggg#ggg#ggg#..',
+    '.#ggggggggggg#..',
+    '.#gwgggaggggg#..',
+    '.#ggggaaagggg#..',
+    '.#gggggaggggg#..',
+    '.#############..',
+    '.#aaaaaaaaaaa#..',
+    '.#abababababa#..',
+    '.#aaaaaaaaaaa#..',
+    '.#############..',
+    '................',
+    '................',
+  ],
+  cha: [ // 깃발 단 전차
+    '......#.........',
+    '......#aa#......',
+    '......#aaa#.....',
+    '......#aa#......',
+    '......#.........',
+    '.#############..',
+    '.#bbbbbbbbbbb#..',
+    '.#aaaaaaaaaaa#..',
+    '.#aaaaaaaaaaa#..',
+    '.#############..',
+    '..###....###....',
+    '.#kwk#..#kwk#...',
+    '.#wkw#..#wkw#...',
+    '.#kwk#..#kwk#...',
+    '..###....###....',
+    '................',
+  ],
+  po: [ // 연기 뿜는 대포
+    '.............ww.',
+    '...........##.w.',
+    '.........##ab#..',
+    '.......##abba#..',
+    '.....##abbaa#...',
+    '...##abbaaa#....',
+    '..#abbaaa##.....',
+    '..#aaaa##.......',
+    '...####.........',
+    '....###.........',
+    '..#kgggk#.......',
+    '.#kgkgkgk#......',
+    '.#gkgggkg#......',
+    '.#kgkgkgk#......',
+    '..#kgggk#.......',
+    '...#####........',
+  ],
+  ma: [ // 갈기 날리는 말머리
+    '......##.#......',
+    '.....#a##a#.....',
+    '....#aaaaaa#....',
+    '...#aaaaaaaa#...',
+    '..#aawkaaaaab#..',
+    '.#aaaaaaaaaabb#.',
+    '#aaaaaaaaaaabb#.',
+    '#kaaa###aaaabb#.',
+    '.###...#aaaabb#.',
+    '.......#aaaabb#.',
+    '......#aaaaabb#.',
+    '......#aaaaab#..',
+    '.....#aaaaaab#..',
+    '.....#aaaaaaa#..',
+    '.....#########..',
+    '................',
+  ],
+  sang: [ // 상아 달린 코끼리
+    '................',
+    '.....######.....',
+    '...##aaaaaa##...',
+    '..#aaaaaaaaaa#..',
+    '.#abaaaaaaaaaa#.',
+    '.#abwkaaaaaaaa#.',
+    '.#aaaaaaaaaaaa#.',
+    '#aawaaaaaaaaaa#.',
+    '#a#wwaaaaaaaaa#.',
+    '#a#.##aaaaaaaa#.',
+    '#a#..#aaa##aaa#.',
+    '#a#..#aaa##aaa#.',
+    '.##..#aaa##aaa#.',
+    '.....#kkk##kkk#.',
+    '.....##########.',
+    '................',
+  ],
+  sa: [ // 갓 쓴 호위
+    '................',
+    '......####......',
+    '.....#kkkk#.....',
+    '..############..',
+    '...#kkkkkkkk#...',
+    '....#wwwwww#....',
+    '....#wkwwkw#....',
+    '....#wwwwww#....',
+    '.....#wwww#.....',
+    '...##aaaaaa##...',
+    '..#aabaaaabaa#..',
+    '..#aabaaaabaa#..',
+    '..#aaaaggaaaa#..',
+    '..#aaaaaaaaaa#..',
+    '..############..',
+    '................',
+  ],
+  jol: [ // 창 든 병졸
+    '.............#..',
+    '............#w#.',
+    '.....###.....#..',
+    '....#aaa#....#..',
+    '...#aaaaa#...#..',
+    '...#######...#..',
+    '...#wwwww#...#..',
+    '...#wkwkw#...#..',
+    '...#wwwww#..##..',
+    '....#www#..#a#..',
+    '..##aaaaa##a#...',
+    '.#aabaaabaa#....',
+    '.#aabaaabaa#....',
+    '.#aaaaaaaaa#....',
+    '.###########....',
+    '................',
+  ],
 };
 
 export const COLOR = {
   outline: '#1a0f08', select: '#ffe14a',
-  han: { ink: '#b3162a', lacquer: '#d8343a', plate: '#a3142a', glow: '#ff6a5a' },
-  cho: { ink: '#14509e', lacquer: '#2f78d6', plate: '#164a96', glow: '#5aa8ff' },
+  han: { line: '#5a0c18', main: '#d8343a', light: '#ff8a7a', lacquer: '#d8343a', glow: '#ff6a5a' },
+  cho: { line: '#0c2a5a', main: '#2f78d6', light: '#8ab8ff', lacquer: '#2f78d6', glow: '#5aa8ff' },
 };
 
-// 한자: 궁은 Galmuri14, 차·포·마·상은 Galmuri11, 사·졸은 Galmuri9. 한글 명패는 Galmuri9.
-export const SPRITE_FONTS = ['15px Galmuri14', '12px Galmuri11', '10px Galmuri9'];
-const HANJA_FONT = { king: 0, cha: 1, po: 1, ma: 1, sang: 1, sa: 2, jol: 2 };
 
 export function toPixel(x, y, flipped) {
   const gx = flipped ? 8 - x : x;
@@ -65,34 +181,11 @@ function buffer(w, h) {
 // 팔각형 안인지: (dx, dy)는 중심에서 픽셀 중심까지, r은 반지름, cut은 모서리 깎임
 const inOct = (dx, dy, r, cut) => Math.abs(dx) <= r && Math.abs(dy) <= r && Math.abs(dx) + Math.abs(dy) <= 2 * r - cut;
 
-// 글자를 이진 비트맵으로: 도트 폰트 글자를 그리고 알파 문턱값으로 자른다.
-const glyphCache = new Map();
-function glyphBits(ch, font) {
-  const key = ch + font;
-  if (glyphCache.has(key)) return glyphCache.get(key);
-  const c = makeCanvas(24, 24), x = c.getContext('2d');
-  x.font = font; x.textBaseline = 'top'; x.fillStyle = '#000';
-  x.fillText(ch, 2, 2);
-  const d = x.getImageData(0, 0, 24, 24).data;
-  const on = [];
-  let x0 = 99, y0 = 99, x1 = -1, y1 = -1;
-  for (let y = 0; y < 24; y++) for (let xx = 0; xx < 24; xx++) {
-    if (d[(y * 24 + xx) * 4 + 3] > 110) { on.push([xx, y]); x0 = Math.min(x0, xx); y0 = Math.min(y0, y); x1 = Math.max(x1, xx); y1 = Math.max(y1, y); }
-  }
-  if (!on.length) return { w: 0, h: 0, px: [] };
-  const g = { w: x1 - x0 + 1, h: y1 - y0 + 1, px: on.map(([a, b]) => [a - x0, b - y0]) };
-  glyphCache.set(key, g);
-  return g;
-}
-
-export const fontsReady = () => typeof document === 'undefined' || SPRITE_FONTS.every((f) => document.fonts.check(f, '漢한'));
-export const loadSpriteFonts = () => Promise.all(SPRITE_FONTS.map((f) => document.fonts.load(f, '車包馬象士兵卒漢楚차포마상사병졸한초'))).catch(() => {});
 
 // ---------- 말 ----------
 const pieceCache = new Map();
 
 function pieceSprite(side, kind, flash) {
-  const ready = fontsReady();
   const key = `${side}/${kind}/${flash}`;
   if (pieceCache.has(key)) return pieceCache.get(key);
   const S = PIECE_SIZE[kind], r = S / 2, cut = Math.round(S * 0.3);
@@ -121,28 +214,20 @@ function pieceSprite(side, kind, flash) {
     else if (outline) b.set(x, y, COLOR.outline);
   }
 
-  // 글자: 한자는 크게 새기고, 한글은 아래 옻칠 명패에 쓴다.
-  const g = GLYPH[kind][side];
-  const big = glyphBits(g.hanja, SPRITE_FONTS[HANJA_FONT[kind]]);
-  const small = glyphBits(g.hangul, SPRITE_FONTS[2]);
-  // 명패는 아래 테두리에 걸쳐 붙이고, 한자는 남은 윗면 가운데에 둔다.
-  const plateW = small.w + 4, plateH = small.h + 2;
-  const plateX = Math.round(cx - plateW / 2), plateY = Math.round(cy + r - plateH);
-  const innerTop = cy - r + 3;
-  const hanjaY = Math.max(innerTop, Math.round(innerTop + (plateY - 1 - innerTop - big.h) / 2));
-  const hanjaX = Math.round(cx - big.w / 2);
-  for (const [a, c] of big.px) b.set(hanjaX + a + 1, hanjaY + c + 1, hi); // 새긴 자리의 밝은 턱
-  for (const [a, c] of big.px) b.set(hanjaX + a, hanjaY + c, flash ? pal.lacquer : pal.ink);
-  for (let y = 0; y < plateH; y++) for (let x = 0; x < plateW; x++) {
-    const corner = (x === 0 || x === plateW - 1) && (y === 0 || y === plateH - 1);
-    if (corner) continue;
-    const edgeC = y === plateH - 1 ? '#5a0c18' : y === 0 ? pal.lacquer : pal.plate;
-    b.set(plateX + x, plateY + y, flash ? pal.lacquer : side === 'cho' && y === plateH - 1 ? '#0c2a5a' : edgeC);
-  }
-  for (const [a, c] of small.px) b.set(plateX + 2 + a, plateY + 1 + c, '#fff1d6');
+  // 그림: 16x16 도트 그림을 진영 색으로 칠해 가운데 박는다. 빈 가장자리는 빼고 실제 그림 크기로 맞춘다.
+  const icon = ICON[kind];
+  const ink = { '#': pal.line, a: pal.main, b: pal.light, k: '#2b1a0e', w: '#fff8de', g: '#e8b830' };
+  const cols = icon.map((row) => [...row].map((c, x) => (c !== '.' ? x : -1))).flat().filter((x) => x >= 0);
+  const rows = icon.map((row, y) => (/[^.]/.test(row) ? y : -1)).filter((y) => y >= 0);
+  const ox = Math.round(cx - (Math.min(...cols) + Math.max(...cols) + 1) / 2);
+  const oy = Math.round(cy - (rows[0] + rows[rows.length - 1] + 1) / 2) - 1;
+  icon.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c === '.') return;
+    b.set(ox + x, oy + y, flash ? (c === '#' ? pal.main : '#ffffff') : ink[c]);
+  }));
 
   const sprite = { canvas: b.done(), cx, cy, r };
-  if (ready) pieceCache.set(key, sprite);
+  pieceCache.set(key, sprite);
   return sprite;
 }
 

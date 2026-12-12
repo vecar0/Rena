@@ -1,5 +1,5 @@
 // 무대: 292x322 저해상도 캔버스 한 장. 판, 말, 계획 화살표, 오라, 이펙트 층, 컷인 층을 그린다.
-import { BOARD_W, BOARD_H, CELL, MARGIN, drawBoard, drawPiece, toPixel, pieceRadius, loadSpriteFonts } from './sprites.js';
+import { BOARD_W, BOARD_H, CELL, MARGIN, drawBoard, drawPiece, toPixel, pieceRadius } from './sprites.js';
 
 export const STAGE_W = BOARD_W + 8;
 export const STAGE_H = BOARD_H + 8;
@@ -60,7 +60,6 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
     onPick(gx, gy);
   });
 
-  loadSpriteFonts();
   const t0 = performance.now();
   let raf = 0;
   function frame(now) {

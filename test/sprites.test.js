@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CELL, MARGIN, BOARD_W, BOARD_H, GLYPH, PIECE_SIZE, toPixel } from '../js/view/sprites.js';
+import { CELL, MARGIN, BOARD_W, BOARD_H, ICON, PIECE_SIZE, toPixel } from '../js/view/sprites.js';
 
 test('board geometry', () => {
   assert.equal(CELL, 30);
@@ -16,16 +16,13 @@ test('toPixel maps intersections and flips for cho', () => {
   assert.deepEqual(toPixel(4, 1, true), { px: 142, py: 262 });
 });
 
-test('every piece has a hanja and a hangul name', () => {
+test('every piece kind has a 16x16 pixel picture in the palette letters', () => {
   for (const kind of ['king', 'cha', 'po', 'ma', 'sang', 'sa', 'jol']) {
-    for (const side of ['han', 'cho']) {
-      const g = GLYPH[kind][side];
-      assert.equal([...g.hanja].length, 1, kind);
-      assert.match(g.hangul, /^[가-힣]$/, kind);
-    }
+    const icon = ICON[kind];
+    assert.equal(icon.length, 16, kind);
+    for (const row of icon) assert.match(row, /^[.#abkwg]{16}$/, `${kind}: ${row}`);
+    assert.ok(icon.join('').replace(/\./g, '').length > 40, `${kind} is not empty`);
   }
-  assert.equal(GLYPH.king.han.hanja, '漢');
-  assert.equal(GLYPH.jol.cho.hanja, '卒');
 });
 
 test('piece sizes follow a real set: king biggest, sa and jol smallest, all fit a cell', () => {
