@@ -1,16 +1,7 @@
 import { GI, SCORE, MAX_TURNS } from './constants.js';
 import { enemy, terrainAt } from './board.js';
 import { legalMoves } from './moves.js';
-
-// trait hooks — replaced by traits.js in Task 4
-export const hooks = {
-  atk: (state, piece, order) => order.atk,
-  def: (state, piece, gi) => gi,
-  traitCost: () => 0,
-  readCost: () => GI.read,
-  captureBonus: () => 0,
-  afterMove: () => [],
-};
+import { effectiveAtk, effectiveDef, traitCost, readCost, captureBonus, afterMove, usableTrait } from './traits.js';
 
 const SIDES = ['han', 'cho'];
 const same = (a, b) => a.x === b.x && a.y === b.y;
@@ -25,7 +16,7 @@ export function resolveTurn(input, orders) {
   // 1. pay every bet up front
   for (const s of SIDES) {
     const o = orders[s];
-    const cost = o.atk + (o.def?.gi ?? 0) + (o.read ? hooks.readCost(state, s) : 0) + hooks.traitCost(state, s, o);
+    const cost = o.atk + (o.def?.gi ?? 0) + (o.read ? readCost(state, s) : 0) + traitCost(state, s, o);
     if (cost) { gi(s, -cost); events.push({ type: 'spend', side: s, amount: cost }); }
   }
 
@@ -36,7 +27,7 @@ export function resolveTurn(input, orders) {
     if (!r) continue;
     const m = orders[enemy(s)].move;
     const hit = !!m && m.pieceId === r.pieceId && same(m.to, r.to);
-    if (hit) { moves[enemy(s)] = null; gi(s, hooks.readCost(state, s)); }
+    if (hit) { moves[enemy(s)] = null; gi(s, readCost(state, s)); }
     events.push({ type: 'read', by: s, hit, pieceId: r.pieceId, to: r.to });
   }
 
@@ -46,7 +37,7 @@ export function resolveTurn(input, orders) {
   const capture = (victim, by) => {
     state.pieces = state.pieces.filter((p) => p !== victim);
     events.push({ type: 'capture', pieceId: victim.id, by: by?.id ?? null });
-    if (by) gi(by.side, GI.capture + hooks.captureBonus(state, by));
+    if (by) gi(by.side, GI.capture + captureBonus(state, by));
   };
   const place = (p, to) => {
     const from = { x: p.x, y: p.y };
@@ -54,12 +45,24 @@ export function resolveTurn(input, orders) {
     events.push({ type: 'move', pieceId: p.id, from, to: { ...to } });
   };
 
+  // pogyeok: the po fires at a square and stays put
+  const bombards = [];
+  for (const s of SIDES) {
+    const m = moves[s];
+    if (m && usableTrait(state, byId(m.pieceId), m.trait) === 'pogyeok') { bombards.push({ side: s, m, p: byId(m.pieceId) }); moves[s] = null; }
+  }
   const live = SIDES.filter((s) => moves[s]).map((s) => ({ side: s, m: moves[s], p: byId(moves[s].pieceId) }));
+  const bombardPlan = bombards.map((x) => {
+    const target = occupant(x.m.to);
+    if (!target || live.some((y) => y.p === target)) return { ...x, target: null };
+    const d = orders[target.side].def?.pieceId === target.id ? orders[target.side].def.gi : 0;
+    return { ...x, target, atk: effectiveAtk(state, x.p, orders[x.side]), def: effectiveDef(state, target, d) };
+  });
   const [a, b] = live;
   const clash = a && b && (same(a.m.to, b.m.to) || (same(a.m.to, b.p) && same(b.m.to, a.p)));
 
   if (clash) {
-    const atkA = hooks.atk(state, a.p, orders[a.side]), atkB = hooks.atk(state, b.p, orders[b.side]);
+    const atkA = effectiveAtk(state, a.p, orders[a.side], { clash: true }), atkB = effectiveAtk(state, b.p, orders[b.side], { clash: true });
     let w = null;
     if (atkA !== atkB) w = atkA > atkB ? a : b;
     else if (SCORE[a.p.kind] !== SCORE[b.p.kind]) w = SCORE[a.p.kind] > SCORE[b.p.kind] ? a : b;
@@ -80,8 +83,8 @@ export function resolveTurn(input, orders) {
       if (target && other && target === other.p) return { ...x, kind: 'vacated', other };
       if (target) {
         const d = orders[target.side].def?.pieceId === target.id ? orders[target.side].def.gi : 0;
-        const atk = hooks.atk(state, x.p, orders[x.side]);
-        const def = hooks.def(state, target, d);
+        const atk = effectiveAtk(state, x.p, orders[x.side]);
+        const def = effectiveDef(state, target, d);
         return { ...x, kind: atk >= def ? 'capture' : 'blocked', target, atk, def };
       }
       return { ...x, kind: 'empty' };
@@ -92,7 +95,8 @@ export function resolveTurn(input, orders) {
       const o = plan.find((y) => y.side !== x.side);
       if (o.kind === 'blocked') {
         x.kind = 'capture'; x.target = o.p;
-        x.atk = hooks.atk(state, x.p, orders[x.side]); x.def = 0;
+        x.atk = effectiveAtk(state, x.p, orders[x.side]); x.def = effectiveDef(state, o.p, 0);
+        if (x.atk < x.def) { x.kind = 'blocked'; continue; }
       }
     }
     for (const x of plan) {
@@ -105,7 +109,13 @@ export function resolveTurn(input, orders) {
       else if (x.kind === 'empty') place(x.p, x.m.to);
     }
   }
-  for (const p of state.pieces) if (moved.has(p.id)) events.push(...hooks.afterMove(state, p));
+  for (const x of bombardPlan) {
+    if (!x.target) { events.push({ type: 'bombard', pieceId: x.p.id, targetId: null, to: x.m.to }); continue; }
+    if (x.atk < x.def) { events.push({ type: 'blocked', pieceId: x.p.id, targetId: x.target.id, atk: x.atk, def: x.def }); continue; }
+    events.push({ type: 'bombard', pieceId: x.p.id, targetId: x.target.id, to: x.m.to });
+    if (state.pieces.includes(x.target)) capture(x.target, x.p);
+  }
+  for (const p of state.pieces) if (moved.has(p.id)) events.push(...afterMove(state, p));
 
   // 4. terrain
   for (const p of state.pieces) {
