@@ -172,21 +172,43 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
     }
   }
 
-  // 기세 오라: 단계(1~3)만큼 커지는 도트 불꽃
+  // 기세 오라: 건 단계(1~3)만큼 커지는 도트 불꽃. 말 뒤에 그려서 테두리 밖으로 혀가 넘실댄다.
   function drawAuras(t) {
+    const hot = ['#ffffff', '#fff07a', '#ffc23c', '#f47a24', '#c8361a'];
     for (const [id, level] of st.auras) {
       const p = st.pieces.find((q) => q.id === id);
       if (!p || level <= 0) continue;
-      const { px: x, py: y } = px(p.x, p.y);
-      const hot = ['#ffffff', '#fff07a', '#ffc23c', '#f47a24', '#c8361a'];
-      const r = pieceRadius(p.kind) + 2 + level * 2;
-      for (let i = 0; i < 10 + level * 6; i++) {
-        const a = (i / (10 + level * 6)) * Math.PI * 2;
-        const flick = (Math.sin(t * 12 + i * 1.7) + 1) / 2;
-        const h = Math.round(1 + flick * (level + 1));
-        const bx = Math.round(x + Math.cos(a) * (r - 2)), by = Math.round(y + Math.sin(a) * (r - 2) - flick * level);
-        ctx.fillStyle = hot[Math.min(4, Math.floor(flick * 3) + (i % 2))];
-        ctx.fillRect(bx, by - h, 1, h);
+      const c = px(p.x, p.y);
+      const x = Math.round(c.px + (p.dx || 0)), y = Math.round(c.py + (p.dy || 0));
+      const r = pieceRadius(p.kind);
+      // 바닥 빛
+      ctx.fillStyle = `rgba(255,150,40,${0.12 + level * 0.08})`;
+      const g = r + 3 + level * 3;
+      for (let dy = -g; dy < g; dy++) {
+        const half = Math.round(Math.sqrt(g * g - (dy + 0.5) ** 2));
+        ctx.fillRect(x - half, y + dy, half * 2, 1);
+      }
+      // 불꽃 혀: 둘레에서 바깥·위로
+      const n = 14 + level * 6;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const flick = (Math.sin(t * 14 + i * 2.3) + Math.sin(t * 9 + i * 1.1)) / 4 + 0.5;
+        const len = Math.round(2 + level * 2 + flick * level * 2 + (Math.sin(a) < 0 ? level * 2 : 0)); // 위쪽이 더 길다
+        const bx = x + Math.cos(a) * (r - 1), by = y + Math.sin(a) * (r - 1);
+        for (let k = 0; k < len; k++) {
+          const f = k / len;
+          const ox = Math.round(bx + Math.cos(a) * k * 0.6), oy = Math.round(by + Math.sin(a) * k * 0.6 - k * 0.7);
+          ctx.fillStyle = hot[Math.min(4, Math.floor(f * 4) + (i % 2))];
+          ctx.fillRect(ox, oy, k < len / 2 ? 2 : 1, 1);
+        }
+      }
+      // 3단계: 튀는 불티
+      if (level >= 3) {
+        for (let i = 0; i < 6; i++) {
+          const k = (t * 1.3 + i / 6) % 1;
+          ctx.fillStyle = k < 0.5 ? '#fff07a' : '#f47a24';
+          ctx.fillRect(Math.round(x + Math.sin(i * 2.7 + t * 3) * (r + 2)), Math.round(y - r - k * 14), 1, 1);
+        }
       }
     }
   }

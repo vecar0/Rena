@@ -94,10 +94,15 @@ function boot() {
   });
   $('#join-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#btn-join').click(); });
 
-  $('#btn-mute').addEventListener('click', (e) => {
-    audio.muted = !audio.muted;
-    e.currentTarget.setAttribute('aria-pressed', String(audio.muted));
-  });
+  const muteBtn = $('#btn-mute');
+  const setMute = (m) => {
+    audio.muted = m;
+    muteBtn.setAttribute('aria-pressed', String(m));
+    muteBtn.setAttribute('aria-label', m ? '소리 켜기' : '소리 끄기');
+    try { localStorage.setItem('dsjg-mute', m ? '1' : ''); } catch {}
+  };
+  try { setMute(localStorage.getItem('dsjg-mute') === '1'); } catch {}
+  muteBtn.addEventListener('click', () => setMute(!audio.muted));
 
   // ---- 대국 상태 ----
   let ui = null; // { offer, order, selected, mode, traitOn, sealed, stats, oppName }
@@ -342,6 +347,7 @@ function boot() {
   });
 
   // 남은 시간 막대
+  let lastBeat = 0;
   (function tick() {
     const s = session;
     if (s?.deadline && s.state && s.state.phase !== 'over') {
@@ -349,7 +355,14 @@ function boot() {
       const left = Math.max(0, s.deadline - Date.now());
       $('#timer i').style.width = `${(left / total) * 100}%`;
       $('#timer').classList.toggle('low', left < 5000);
-    }
+      // 마지막 5초: 아직 내가 둘 차례일 때만 심장이 뛴다
+      const st0 = s.state;
+      const mustAct = st0.phase === 'play' ? ui && !ui.sealed : st0.draft.order[st0.draft.index] === s.mySide;
+      const pressure = mustAct && left > 0 && left < 5000;
+      document.body.classList.toggle('pressure', pressure);
+      const sec = Math.ceil(left / 1000);
+      if (pressure && sec !== lastBeat) { lastBeat = sec; sfx('heart'); }
+    } else document.body.classList.remove('pressure');
     requestAnimationFrame(tick);
   })();
 

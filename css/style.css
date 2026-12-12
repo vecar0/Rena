@@ -189,4 +189,15 @@ input#join-code { text-transform: uppercase; letter-spacing: 4px; min-width: 0; 
 .mute { position: fixed; right: 8px; bottom: 8px; width: 36px; height: 36px; border: 0; background: var(--lacquer-3); color: var(--brass-hi); cursor: pointer; z-index: 5; opacity: 0.8; }
 .mute[aria-pressed="true"] { color: var(--dim); text-decoration: line-through; }
 
+/* ---- 시간 압박: 마지막 5초 ---- */
+body.pressure::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 30;
+  box-shadow: inset 0 0 0 4px var(--han), inset 0 0 40px 8px rgba(216, 52, 58, 0.45);
+  animation: heartbeat 1s steps(4) infinite;
+}
+body.pressure .timer { animation: shiver 0.12s steps(2) infinite; }
+body.pressure #turn-no { color: #ff8a7a; }
+@keyframes heartbeat { 0% { opacity: 1; } 15% { opacity: 0.35; } 30% { opacity: 0.9; } 60%, 100% { opacity: 0.2; } }
+@keyframes shiver { 50% { transform: translate(1px, -1px); } }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
