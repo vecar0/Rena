@@ -1,0 +1,5 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0d0a12; color: #f4e6c8; font-family: 'Galmuri11', monospace; overflow-x: hidden; }
+#app { display: flex; flex-direction: column; align-items: center; min-height: 100%; }
+#stage-wrap { width: 100%; max-width: 720px; height: min(100vh, 768px); display: flex; justify-content: center; align-items: center; }
+#stage { image-rendering: pixelated; image-rendering: crisp-edges; touch-action: manipulation; }
