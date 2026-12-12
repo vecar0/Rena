@@ -27,14 +27,14 @@ const { page, errors } = await session(false);
 for (const [name, at] of Object.entries(SHOTS)) {
   const run = page.evaluate((n) => window.__demo.run(n), name);
   await page.waitForTimeout(at);
-  await page.locator('canvas').screenshot({ path: `${dir}/${name}.png` });
+  await page.locator('#stage').screenshot({ path: `${dir}/${name}.png` });
   const ms = await run;
   console.log(name, Math.round(ms) + 'ms');
   if (ms > 3000) fail(`${name} took ${ms}ms (> 3000)`);
 }
 // 흔들림이 끝나면 판이 제자리여야 한다: 같은 장면의 정지 화면 두 장이 같아야 한다
 await page.waitForTimeout(400);
-const a = await page.locator('canvas').screenshot({ path: `${dir}/after.png` });
+const a = await page.locator('#stage').screenshot({ path: `${dir}/after.png` });
 const off = await page.evaluate(() => window.__demo.boardOffset());
 if (off.x || off.y) fail('board not back in place: ' + JSON.stringify(off));
 if (errors.length) fail('console errors: ' + errors.join(' | '));

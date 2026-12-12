@@ -8,14 +8,25 @@ import { TRAITS, TURN_LIMIT_MS, DRAFT_PICK_MS } from './rules/constants.js';
 import { createStage, reducedMotion, STAGE_W, STAGE_H } from './view/stage.js';
 import { createFx, sfx, audio, FONT, BIG } from './view/fx.js';
 import { playEvents } from './view/player.js';
+import { drawPiece, PIECE_SCALE } from './view/sprites.js';
 import { $, show, toast, hideToast, renderBar, renderDraft, renderResult } from './view/screens.js';
 
 const params = new URLSearchParams(location.search);
 if (params.has('demo')) await import('./demo.js');
 else boot();
 
+// 로비 표지 위 로고: 한 궁과 초 궁이 마주 선다
+function drawLogo(canvas) {
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(PIECE_SCALE, 0, 0, PIECE_SCALE, 0, 0);
+  drawPiece(ctx, { side: 'han', kind: 'king' }, 20, 18);
+  drawPiece(ctx, { side: 'cho', kind: 'king' }, 56, 18);
+}
+
 function boot() {
   // ---- 로비 ----
+  drawLogo($('#logo'));
   const nameInput = $('#name');
   try { nameInput.value = localStorage.getItem('dsjg-name') || ''; } catch {}
   const myName = () => {
