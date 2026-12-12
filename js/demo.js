@@ -20,6 +20,8 @@ const SCENES = {
 function at(s, id, x, y) { const p = s.pieces.find((q) => q.id === id); p.x = x; p.y = y; }
 function drop(s, id) { s.pieces = s.pieces.filter((q) => q.id !== id); }
 
+for (const el of document.querySelectorAll('.screen')) el.hidden = el.id !== 'scr-match';
+document.querySelector('.desk').hidden = true;
 const canvas = document.getElementById('stage');
 const stage = createStage(canvas, { onPick: (x, y) => console.log('pick', x, y) });
 const fx = { ...createFx(stage), sfx };

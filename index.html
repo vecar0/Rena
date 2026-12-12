@@ -2,14 +2,101 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="동시 장기 기세 대결 장기 도트 1:1 실시간 웹게임">
+<meta name="description" content="장기판 위에서 두 사람이 동시에 수와 기세를 몰래 정하고 함께 공개하는 1:1 도트 장기">
 <title>동시 장기 — 기세 대결</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main id="app">
-  <div id="stage-wrap"><canvas id="stage"></canvas></div>
+
+  <section id="scr-lobby" class="screen">
+    <header class="sign">
+      <h1><span class="sign-hanja">同時將棋</span><span class="sign-hangul">동시 장기</span></h1>
+      <p class="sign-sub">둘이 동시에 두고, 기세로 맞붙는다</p>
+    </header>
+    <label class="field">닉네임<input id="name" maxlength="12" autocomplete="nickname" placeholder="이름을 적어 주세요"></label>
+    <div class="menu">
+      <button id="btn-host" class="tile tile-han">방 만들기</button>
+      <div class="join">
+        <input id="join-code" maxlength="5" placeholder="코드 5자리" autocapitalize="characters" spellcheck="false" aria-label="방 코드">
+        <button id="btn-join" class="tile tile-cho">참가</button>
+      </div>
+      <button id="btn-cpu" class="tile">CPU와 연습</button>
+    </div>
+    <details class="rules">
+      <summary>규칙 한눈에 보기</summary>
+      <ol>
+        <li>장기와 같은 판, 같은 말, 같은 움직임이에요. 궁을 잡으면 이겨요.</li>
+        <li>매 턴 두 사람이 <b>동시에</b> 수를 정하고 확정해요. 둘 다 확정하면 함께 공개돼요. 한 턴은 15초예요.</li>
+        <li><b>기세</b>는 3에서 시작해 매 턴 1씩, 말을 잡으면 2씩 늘어요(최대 10).</li>
+        <li>움직이는 말에 <b>공격 기세</b>(0~3)를, 지킬 말 하나에 <b>수비 기세</b>(0~3)를 걸어요. 공격이 수비 이상이면 잡고, 낮으면 튕겨 나와요.</li>
+        <li>두 말이 같은 칸으로 가면 <b>충돌</b>해요. 공격 기세가 높은 쪽이, 같으면 점수가 높은 말이 이겨요.</li>
+        <li><b>다 읽었다!</b>(기세 4): 상대가 움직일 말과 칸을 맞히면 상대 수가 취소되고 기세를 돌려받아요.</li>
+        <li>판마다 바위·늪·기세 샘이 새로 깔리고, 특성 카드 6장 중 2장씩 골라요.</li>
+        <li>건 기세는 결과와 상관없이 써 버려요. 80턴이 지나면 남은 말 점수로 가려요.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section id="scr-room" class="screen" hidden>
+    <p class="room-say">친구에게 이 코드를 알려 주세요</p>
+    <div id="room-code" class="room-code" aria-live="polite"></div>
+    <input id="invite-link" class="invite" readonly aria-label="초대 링크">
+    <button id="btn-copy-link" class="tile">초대 링크 복사</button>
+    <p class="room-wait"><span class="dots"></span>상대가 들어오기를 기다리는 중</p>
+    <button id="btn-cancel" class="tile tile-small">그만두기</button>
+  </section>
+
+  <section id="scr-match" class="screen" hidden>
+    <div class="arena">
+      <div id="bar-opp" class="bar">
+        <span class="who"><i class="seal"></i><b class="nm"></b></span>
+        <span id="gi-opp" class="gi" aria-label="상대 기세"></span>
+        <span class="traits"></span>
+        <span id="opp-locked" class="locked" hidden>확정 ✓</span>
+      </div>
+      <div class="clock"><span id="turn-no"></span><div id="timer" class="timer"><i></i></div></div>
+      <div id="stage-wrap"><canvas id="stage" aria-label="장기판"></canvas></div>
+    </div>
+    <div class="desk">
+      <div id="bar-me" class="bar">
+        <span class="who"><i class="seal"></i><b class="nm"></b></span>
+        <span id="gi-me" class="gi" aria-label="내 기세"></span>
+        <span class="traits"></span>
+      </div>
+      <div id="draft" hidden>
+        <p id="draft-hint" class="hint"></p>
+        <div id="draft-cards"></div>
+      </div>
+      <div id="controls">
+        <p id="hint" class="hint">움직일 내 말을 누르세요</p>
+        <div id="bet-atk" class="bets"><span class="lbl">공격</span><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+        <div id="bet-def" class="bets"><button id="btn-def-pick" class="lbl pick">수비할 말</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+        <div class="acts">
+          <button id="btn-trait" class="tile tile-small" disabled>특성</button>
+          <button id="btn-read" class="tile tile-small tile-read">다 읽었다! (4)</button>
+          <button id="btn-lock" class="tile tile-lock">확정</button>
+        </div>
+        <button id="btn-resign" class="quiet">기권하기</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="result" class="result" hidden>
+    <div class="result-card">
+      <h2 class="result-title"></h2>
+      <p class="result-why"></p>
+      <dl class="result-stats"></dl>
+      <button id="btn-rematch" class="tile tile-han">재대결</button>
+      <button id="btn-lobby" class="tile tile-small">로비로</button>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <button id="btn-mute" class="mute" aria-label="소리 끄기">♪</button>
 </main>
 <script src="vendor/peerjs.min.js"></script>
 <script type="module" src="js/main.js"></script>

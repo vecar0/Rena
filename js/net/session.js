@@ -53,7 +53,7 @@ export class Session {
       reveal: () => this.oppReveal(m),
       sync: () => this.checkSync(m.turn, m.hash),
       resign: () => { if (this.state.phase !== 'over') { this.state = resign(this.state, enemy(this.mySide)); this.finish(); } },
-      rematch: () => { this.rematch.them = true; this.emit('rematch-requested'); this.maybeRematch(); },
+      rematch: async () => { this.rematch.them = true; this.emit('rematch-requested'); await this.maybeRematch(); },
     }[m.t];
     if (h) await h();
   }
@@ -207,10 +207,15 @@ export class Session {
     if (this.state?.phase !== 'over' || this.rematch.me) return;
     this.rematch.me = true;
     this.send({ t: 'rematch' });
-    this.maybeRematch();
+    this.queue(() => this.maybeRematch());
   }
 
-  maybeRematch() { if (this.rematch.me && this.rematch.them) this.queue(() => this.beginSeed()); }
+  // runs inside the message queue, so the opponent's next seed message already finds the new mid
+  async maybeRematch() {
+    if (!this.rematch.me || !this.rematch.them || this.rematch.started) return;
+    this.rematch.started = true;
+    await this.beginSeed();
+  }
 
   lost(transport) {
     if (transport !== this.transport || this.graceTimer) return;

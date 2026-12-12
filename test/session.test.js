@@ -171,3 +171,20 @@ test('connectCpu plays a draft and a turn against the AI', async () => {
   assert.ok(turns >= 2, `turns ${turns}`);
   assert.equal(me.opponentName, 'CPU');
 });
+
+test('rematch accepted in reply to the request (as the CPU does) starts a new match', async () => {
+  const { host, guest } = pair();
+  const first = Promise.all([once(host, 'match'), once(guest, 'match')]);
+  host.start(); guest.start();
+  await first;
+  host.resign();
+  for (let i = 0; i < 200 && guest.state.phase !== 'over'; i++) await tick();
+  guest.on('rematch-requested', () => guest.requestRematch());
+  let matched = 0;
+  host.on('match', () => matched++);
+  guest.on('match', () => matched++);
+  host.requestRematch();
+  for (let i = 0; i < 200 && matched < 2; i++) await tick();
+  assert.equal(matched, 2, 'both sides started the rematch');
+  assert.equal(host.state.phase, 'draft');
+});

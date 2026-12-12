@@ -49,6 +49,8 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
   }
   fit();
   addEventListener('resize', fit);
+  const ro = typeof ResizeObserver === 'function' && canvas.parentElement ? new ResizeObserver(fit) : null;
+  ro?.observe(canvas.parentElement);
 
   canvas.addEventListener('pointerdown', (e) => {
     const r = canvas.getBoundingClientRect();
@@ -121,15 +123,23 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
       if (broken && i % 4 < 2) continue;
       const x = Math.round(a.px + ((b.px - a.px) * i) / n), y = Math.round(a.py + ((b.py - a.py) * i) / n);
       ctx.fillStyle = '#1d120a';
-      ctx.fillRect(x - 1, y - 1, 3, 3);
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, 1, 1);
+      ctx.fillRect(x - 2, y - 2, 5, 5);
     }
-    if (progress >= 1 && !broken) {
+    for (let i = 0; i <= end; i++) {
+      if (broken && i % 4 < 2) continue;
+      const x = Math.round(a.px + ((b.px - a.px) * i) / n), y = Math.round(a.py + ((b.py - a.py) * i) / n);
       ctx.fillStyle = color;
-      ctx.fillRect(b.px - 2, b.py - 2, 5, 5);
-      ctx.fillStyle = '#1d120a';
-      ctx.fillRect(b.px - 1, b.py - 1, 3, 3);
+      ctx.fillRect(x - 1, y - 1, 3, 3);
+    }
+    if (progress >= 1 && !broken) { // 도착 칸 표시: 네 귀퉁이 꺾쇠
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        ctx.fillStyle = '#1d120a';
+        ctx.fillRect(b.px + sx * 12 - (sx < 0 ? 1 : 4), b.py + sy * 12 - 1, 6, 3);
+        ctx.fillRect(b.px + sx * 12 - 1, b.py + sy * 12 - (sy < 0 ? 1 : 4), 3, 6);
+        ctx.fillStyle = color;
+        ctx.fillRect(b.px + sx * 12 - (sx < 0 ? 0 : 3), b.py + sy * 12, 4, 1);
+        ctx.fillRect(b.px + sx * 12, b.py + sy * 12 - (sy < 0 ? 0 : 3), 1, 4);
+      }
     }
   }
 
@@ -197,6 +207,6 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
     setLegal(squares) { st.legal = squares || []; },
     setAura(pieceId, level) { if (level > 0) st.auras.set(pieceId, level); else st.auras.delete(pieceId); },
     shake(power, ms) { st.shakePower = power; st.shakeUntil = performance.now() + ms; },
-    destroy() { cancelAnimationFrame(raf); removeEventListener('resize', fit); },
+    destroy() { cancelAnimationFrame(raf); removeEventListener('resize', fit); ro?.disconnect(); },
   };
 }
