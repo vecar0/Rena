@@ -27,18 +27,43 @@ export const makeRoomCode = (rng = Math.random) => Array.from({ length: 5 }, () 
 
 function fail(kind, message) { const e = new Error(message); e.kind = kind; return e; }
 
-// wrap an opened PeerJS DataConnection
-export function wrapConnection(conn) {
+const realTimers = { now: () => Date.now(), setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (id) => clearTimeout(id) };
+
+// wrap an opened PeerJS DataConnection. A ping goes out every beatMs; if nothing arrives for deadMs the
+// connection counts as closed (a closed tab does not always close the WebRTC channel quickly).
+export function wrapConnection(conn, { timers = realTimers, beatMs = 2000, deadMs = 6000 } = {}) {
   return new Promise((resolve, reject) => {
-    const t = {
-      send: (m) => { if (conn.open) conn.send(m); },
-      onMessage: (f) => conn.on('data', f),
-      onClose: (f) => { conn.on('close', f); conn.on('error', f); },
-      close: () => conn.close(),
+    const closers = [], handlers = [];
+    let last = timers.now(), dead = false, beat = 0;
+    const die = () => {
+      if (dead) return;
+      dead = true;
+      timers.clearTimeout(beat);
+      for (const f of closers) f();
     };
-    if (conn.open) resolve(t);
-    conn.on('open', () => resolve(t));
-    conn.on('error', () => reject(fail('network', '연결에 실패했어요')));
+    const pulse = () => {
+      if (dead) return;
+      if (timers.now() - last >= deadMs) return die();
+      if (conn.open) conn.send({ t: 'ping' });
+      beat = timers.setTimeout(pulse, beatMs);
+    };
+    conn.on('data', (m) => {
+      last = timers.now();
+      if (m?.t !== 'ping') for (const f of handlers) f(m);
+    });
+    conn.on('close', die);
+    conn.on('error', die);
+    const t = {
+      send: (m) => { if (conn.open && !dead) conn.send(m); },
+      onMessage: (f) => handlers.push(f),
+      onClose: (f) => closers.push(f),
+      close: () => { die(); conn.close(); },
+    };
+    let started = false;
+    const ready = () => { if (started) return; started = true; last = timers.now(); beat = timers.setTimeout(pulse, beatMs); resolve(t); };
+    if (conn.open) ready();
+    conn.on('open', ready);
+    conn.on('error', () => { if (!started) reject(fail('network', '연결에 실패했어요')); });
   });
 }
 

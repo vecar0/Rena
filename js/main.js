@@ -32,6 +32,8 @@ function boot() {
   document.fonts.load(`12px ${FONT}`).catch(() => {});
   document.fonts.load(`15px ${BIG}`, '장군승리將軍勝').catch(() => {});
 
+  addEventListener('pagehide', () => session?.transport?.close?.());
+
   function leave() {
     session?.transport?.close?.();
     session = null;

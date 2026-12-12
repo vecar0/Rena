@@ -389,3 +389,26 @@
 ## 배포 (구현 후 사용자 확인 필요)
 
 친구와 하려면 공개 웹 주소가 필요하다. 구현이 끝나면 GitHub Pages와 Netlify 중 하나를 사용자에게 묻고, 승인을 받은 뒤에 배포한다. 배포는 외부 공개라서 승인 없이 하지 않는다.
+
+## 검증 결과
+
+스펙 7장 완료 기준과 그것을 증명하는 테스트. 실행: `npm test && node e2e/cpu-flow.mjs && node e2e/tension.mjs && node e2e/two-player.mjs && node e2e/mobile.mjs && node e2e/player-demo.mjs`
+
+| 완료 기준 | 증명하는 테스트 |
+|---|---|
+| 말 7종 이동이 장기 규칙과 같다(멱, 포 받침, 궁성 대각선) | `cha slides until blocked…`, `cha moves diagonally inside palace`, `po needs exactly one screen…`, `ma blocked by leg (myeok)`, `sang blocked on either path square`, `sa and king stay in palace along lines`, `jol moves forward or sideways…` |
+| 두 창이 방 코드로 연결되고 지형 → 드래프트 → 대국 | e2e `two-player`: room code and invite link, both reached the match screen, same state after draft |
+| 동시에 정하고, 둘 다 확정하거나 15초면 동시 공개 | `opponent order is not readable before both commits`, `timeout with partial order submits sanitized order`, e2e `tension`: auto-locked and resolved after 15 seconds |
+| 충돌: 기세 → 점수 → 둘 다 사라짐 | `same-square clash: higher atk wins…`, `clash tie on atk falls to score`, `clash with equal atk and score removes both`, `swap clash is detected` |
+| 수비가 공격보다 크면 튕겨 돌아감 | `blocked when def > atk and attacker returns to origin` |
+| 떠난 칸으로 들어가면 헛손질 | `moving into a vacated square is a whiff, no capture` |
+| "다 읽었다!" 적중 시 무효 + 환급, 빗나가면 4 손실 | `read hit cancels opponent move and refunds`, `read miss costs 4` |
+| 기세 +1, 잡으면 +2, 최대 10, 가진 것보다 못 건다 | `income +1 after resolution and cap at 10`, `same-square clash…winner +2 gi`, `sanitizeOrder drops illegal move and clamps bets to gi`, `trait cost is spent and counts toward gi limit` |
+| 특성 12종 | `gwantong…`, `jilju…`, `pogyeok…`, `yeonhwan…`, `doyak…`, `idan…`, `dolgyeok…`, `howi…`, `gyeolsok…`, `seunggeup…`, `talchul…`, `tongchal…` |
+| 지형 3종 점대칭 배치와 동작 | `terrain counts and point symmetry`, `terrain only on empty squares in rows 3..6`, `rock blocks entry…`, `entering swamp sets stuck…`, `piece on spring at end of turn gives +1 gi…` |
+| 궁 잡으면 승패 반대로, 동시면 무승부 | `king capture ends game`, `both kings captured same turn is draw`, e2e `two-player`: resign result A=패배 B=승리 |
+| 공개 전 상대 수 원문이 메모리에 없음 | `opponent order is not readable before both commits`, `mismatched reveal ends match with cheat-detected` |
+| 매 턴 양쪽 판 해시 일치 | `draft then turns progress and states stay in sync for 10 turns`, e2e `two-player`: state hashes matched every turn (실제 PeerJS) |
+| CPU 50판 자동 진행 | `50 AI vs AI matches finish without throwing within MAX_TURNS` |
+| 390px 폭에서 가로 스크롤 없이 플레이 | e2e `mobile`: mobile 390 layout fits and is tappable |
+| 콘솔 에러 0건 | e2e `cpu-flow`, `tension`, `two-player`, `mobile`, `player-demo` 모두 콘솔 에러를 실패로 처리 |
