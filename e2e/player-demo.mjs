@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
 
 async function session(reduced) {
-  const page = await browser.newPage({ viewport: { width: 480, height: 560 } });
+  const page = await browser.newPage({ viewport: { width: 640, height: 700 } });
   await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

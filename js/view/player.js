@@ -128,7 +128,7 @@ export async function playEvents(events, { stage, fx, mySide, reducedMotion = fa
       if (k) fx.play('smite', k.x, k.y, { speed: reducedMotion ? 5 : 2.5 });
     }
     shake(3, 300);
-    await fx.cutin({ kind: 'janggun', text: '將軍', ms: T.cut });
+    await fx.cutin({ kind: 'janggun', text: '將軍 장군!', ms: T.cut });
   }
 
   // 7. 승패
@@ -137,6 +137,6 @@ export async function playEvents(events, { stage, fx, mySide, reducedMotion = fa
     const won = end.winner === mySide;
     fx.sfx(end.winner == null ? 'reveal' : won ? 'win' : 'lose');
     if (end.winner) fx.play('firework', 4, 4, { speed: 1.5 });
-    await fx.cutin({ kind: 'win', text: end.winner == null ? '무승부' : won ? '勝' : '敗', ms: T.end });
+    await fx.cutin({ kind: 'win', text: end.winner == null ? '무승부' : won ? '勝 승리!' : '敗 패배', ms: T.end });
   }
 }

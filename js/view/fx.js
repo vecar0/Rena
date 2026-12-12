@@ -18,6 +18,7 @@ export const EFFECTS = {
 };
 
 export const FONT = "'Galmuri11', 'Galmuri9', monospace";
+export const BIG = "'Galmuri14', 'Galmuri11', monospace";
 const SIDE_COLOR = { han: '#ff5a5f', cho: '#5aa0ff' };
 
 export function createFx(stage) {
@@ -51,7 +52,7 @@ export function createFx(stage) {
     if (!mod) return Promise.reject(new Error('unknown fx ' + id));
     let at;
     if (screen) at = { x: STAGE_W / 2, y: STAGE_H / 2 };
-    else { const p = stage.toPixel(x, y); at = { x: p.px, y: p.py + 6 }; } // 이펙트 원점은 발밑
+    else { const p = stage.toPixel(x, y); at = { x: p.px, y: p.py + 12 }; } // 이펙트 원점은 발밑
     return new Promise((done) => {
       const fx = makeFx(mod, { ...opts, x: at.x, y: at.y });
       live.add({ fx, speed, done });
@@ -108,11 +109,11 @@ export function createFx(stage) {
           ctx.font = `24px ${FONT}`;
           outlined(ctx, String(left), 52 - slide, cy - 4, SIDE_COLOR[leftSide] || look.ink);
           outlined(ctx, String(right), STAGE_W - 52 + slide, cy - 4, SIDE_COLOR[rightSide] || look.ink);
-          ctx.font = `12px ${FONT}`;
+          ctx.font = `15px ${BIG}`;
           outlined(ctx, 'VS', STAGE_W / 2, cy - 4, look.edge);
         }
         if (text) {
-          ctx.font = `${kind === 'janggun' || kind === 'win' ? 24 : 12}px ${FONT}`;
+          ctx.font = kind === 'janggun' || kind === 'win' ? `30px ${BIG}` : `15px ${BIG}`;
           const ty = left !== '' || right !== '' ? cy + 20 : cy;
           outlined(ctx, text, STAGE_W / 2, ty, look.ink);
         }

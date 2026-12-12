@@ -1,25 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CELL, BOARD_W, BOARD_H, HANJA, toPixel } from '../js/view/sprites.js';
+import { CELL, MARGIN, BOARD_W, BOARD_H, GLYPH, PIECE_SIZE, toPixel } from '../js/view/sprites.js';
 
 test('board geometry', () => {
-  assert.equal(CELL, 16);
-  assert.equal(BOARD_W, 160);
-  assert.equal(BOARD_H, 176);
+  assert.equal(CELL, 30);
+  assert.equal(MARGIN, 22);
+  assert.equal(BOARD_W, 284);
+  assert.equal(BOARD_H, 314);
 });
 
 test('toPixel maps intersections and flips for cho', () => {
-  assert.deepEqual(toPixel(0, 0, false), { px: 16, py: 16 });
-  assert.deepEqual(toPixel(8, 9, false), { px: 144, py: 160 });
-  assert.deepEqual(toPixel(0, 0, true), { px: 144, py: 160 });
-  assert.deepEqual(toPixel(4, 1, true), { px: 80, py: 144 });
+  assert.deepEqual(toPixel(0, 0, false), { px: 22, py: 22 });
+  assert.deepEqual(toPixel(8, 9, false), { px: 262, py: 292 });
+  assert.deepEqual(toPixel(0, 0, true), { px: 262, py: 292 });
+  assert.deepEqual(toPixel(4, 1, true), { px: 142, py: 262 });
 });
 
-test('every hanja glyph is a 10x10 bitmap', () => {
-  const keys = ['cha','po','ma','sang','sa','jol_han','jol_cho','king_han','king_cho'];
-  assert.deepEqual(Object.keys(HANJA).sort(), keys.sort());
-  for (const k of keys) {
-    assert.equal(HANJA[k].length, 10, k);
-    for (const row of HANJA[k]) assert.match(row, /^[#.]{10}$/, k);
+test('every piece has a hanja and a hangul name', () => {
+  for (const kind of ['king', 'cha', 'po', 'ma', 'sang', 'sa', 'jol']) {
+    for (const side of ['han', 'cho']) {
+      const g = GLYPH[kind][side];
+      assert.equal([...g.hanja].length, 1, kind);
+      assert.match(g.hangul, /^[가-힣]$/, kind);
+    }
   }
+  assert.equal(GLYPH.king.han.hanja, '漢');
+  assert.equal(GLYPH.jol.cho.hanja, '卒');
+});
+
+test('piece sizes follow a real set: king biggest, sa and jol smallest, all fit a cell', () => {
+  assert.ok(PIECE_SIZE.king > PIECE_SIZE.cha && PIECE_SIZE.cha > PIECE_SIZE.jol);
+  assert.equal(PIECE_SIZE.sa, PIECE_SIZE.jol);
+  for (const s of Object.values(PIECE_SIZE)) assert.ok(s <= CELL);
 });

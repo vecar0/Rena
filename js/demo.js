@@ -4,6 +4,7 @@ import { resolveTurn } from './rules/resolve.js';
 import { createStage, reducedMotion } from './view/stage.js';
 import { createFx, sfx, FONT } from './view/fx.js';
 import { playEvents } from './view/player.js';
+import { loadSpriteFonts } from './view/sprites.js';
 
 const none = { move: null, atk: 0, def: null, read: null };
 const mv = (pieceId, x, y, atk = 0) => ({ ...none, move: { pieceId, to: { x, y }, trait: false }, atk });
@@ -23,7 +24,7 @@ function drop(s, id) { s.pieces = s.pieces.filter((q) => q.id !== id); }
 const canvas = document.getElementById('stage');
 const stage = createStage(canvas, { onPick: (x, y) => console.log('pick', x, y) });
 const fx = { ...createFx(stage), sfx };
-await document.fonts.load(`12px ${FONT}`).catch(() => {});
+await Promise.all([document.fonts.load(`12px ${FONT}`), document.fonts.load(`15px Galmuri14`, "장군승리"), loadSpriteFonts()]).catch(() => {});
 
 function scene(name) {
   const [fix, han, cho] = SCENES[name];

@@ -1,8 +1,8 @@
-// 무대: 240x256 저해상도 캔버스 한 장. 판, 말, 계획 화살표, 오라, 이펙트 층, 컷인 층을 그린다.
-import { BOARD_W, BOARD_H, CELL, drawBoard, drawPiece, toPixel } from './sprites.js';
+// 무대: 292x322 저해상도 캔버스 한 장. 판, 말, 계획 화살표, 오라, 이펙트 층, 컷인 층을 그린다.
+import { BOARD_W, BOARD_H, CELL, MARGIN, drawBoard, drawPiece, toPixel, pieceRadius, loadSpriteFonts } from './sprites.js';
 
-export const STAGE_W = 240;
-export const STAGE_H = 256;
+export const STAGE_W = BOARD_W + 8;
+export const STAGE_H = BOARD_H + 8;
 const OX = (STAGE_W - BOARD_W) / 2;
 const OY = (STAGE_H - BOARD_H) / 2;
 
@@ -41,9 +41,11 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
     const parent = canvas.parentElement;
     const availW = parent ? parent.clientWidth : innerWidth;
     const availH = parent ? parent.clientHeight || innerHeight : innerHeight;
-    st.scale = Math.max(1, Math.floor(Math.min(availW / STAGE_W, availH / STAGE_H)));
-    canvas.style.width = STAGE_W * st.scale + 'px';
-    canvas.style.height = STAGE_H * st.scale + 'px';
+    // 기기 픽셀 기준 정수배: 휴대폰(DPR 3)에서도 도트가 번지지 않는다.
+    const dpr = globalThis.devicePixelRatio || 1;
+    st.scale = Math.max(1, Math.floor(Math.min((availW * dpr) / STAGE_W, (availH * dpr) / STAGE_H)));
+    canvas.style.width = (STAGE_W * st.scale) / dpr + 'px';
+    canvas.style.height = (STAGE_H * st.scale) / dpr + 'px';
   }
   fit();
   addEventListener('resize', fit);
@@ -52,12 +54,13 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
     const r = canvas.getBoundingClientRect();
     const sx = ((e.clientX - r.left) / r.width) * STAGE_W;
     const sy = ((e.clientY - r.top) / r.height) * STAGE_H;
-    let gx = Math.round((sx - OX - 16) / CELL), gy = Math.round((sy - OY - 16) / CELL);
+    let gx = Math.round((sx - OX - MARGIN) / CELL), gy = Math.round((sy - OY - MARGIN) / CELL);
     if (gx < 0 || gx > 8 || gy < 0 || gy > 9) return;
     if (st.flipped) { gx = 8 - gx; gy = 9 - gy; }
     onPick(gx, gy);
   });
 
+  loadSpriteFonts();
   const t0 = performance.now();
   let raf = 0;
   function frame(now) {
@@ -85,7 +88,7 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
       const { px: x, py: y } = px(p.x, p.y);
       ctx.save();
       ctx.globalAlpha = p.alpha ?? 1;
-      drawPiece(ctx, p, Math.round(x + (p.dx || 0)), Math.round(y + (p.dy || 0)), { flash: p.flash, selected: p.id === st.plan?.selected });
+      drawPiece(ctx, p, Math.round(x + (p.dx || 0)), Math.round(y + (p.dy || 0)), { flash: p.flash, selected: p.id === st.plan?.selected, t });
       ctx.restore();
     }
     drawPlanGhost();
@@ -151,9 +154,11 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
       if (p) {
         const { px: x, py: y } = px(p.x, p.y);
         // 작은 방패 + 단계 점
-        ctx.fillStyle = '#1d120a'; ctx.fillRect(x + 3, y - 9, 7, 7);
-        ctx.fillStyle = '#5fd0ff'; ctx.fillRect(x + 4, y - 8, 5, 4); ctx.fillRect(x + 5, y - 4, 3, 1);
-        for (let i = 0; i < o.def.gi; i++) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 4 + i * 2, y - 7, 1, 1); }
+        const sx = x + 6, sy = y - pieceRadius(p.kind) - 4;
+        ctx.fillStyle = '#1d120a'; ctx.fillRect(sx - 1, sy - 1, 11, 11); ctx.fillRect(sx + 1, sy + 10, 7, 2);
+        ctx.fillStyle = '#5fd0ff'; ctx.fillRect(sx, sy, 9, 7); ctx.fillRect(sx + 1, sy + 7, 7, 2); ctx.fillRect(sx + 3, sy + 9, 3, 1);
+        ctx.fillStyle = '#c8f4ff'; ctx.fillRect(sx, sy, 9, 1);
+        for (let i = 0; i < o.def.gi; i++) { ctx.fillStyle = '#ffffff'; ctx.fillRect(sx + 1 + i * 3, sy + 3, 2, 2); }
       }
     }
   }
@@ -165,7 +170,7 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
       if (!p || level <= 0) continue;
       const { px: x, py: y } = px(p.x, p.y);
       const hot = ['#ffffff', '#fff07a', '#ffc23c', '#f47a24', '#c8361a'];
-      const r = 7 + level * 2;
+      const r = pieceRadius(p.kind) + 2 + level * 2;
       for (let i = 0; i < 10 + level * 6; i++) {
         const a = (i / (10 + level * 6)) * Math.PI * 2;
         const flick = (Math.sin(t * 12 + i * 1.7) + 1) / 2;
