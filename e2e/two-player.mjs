@@ -1,7 +1,7 @@
-// 실제 PeerJS(0.peerjs.com)로 두 브라우저가 대전: 방 만들기 → 링크로 참가 → 드래프트 → 10턴 해시 일치 → 기권 결과
-// → 재대결 → 드래프트 → 한쪽 탭 닫기 재접속 대기 문구. 없는 코드로 참가하면 "방을 찾을 수 없어요".
+// 실제 PeerJS(0.peerjs.com)로 두 브라우저가 실시간 대전: 방 만들기 → 링크로 참가 → 카운트다운 → 서로의 수가 상대 판에 보임
+// → 두 판 같음 → 기권 결과 → 재대결 → 한쪽 탭 닫으면 남은 쪽 승리. 없는 코드로 참가하면 "방을 찾을 수 없어요".
 import { serve, chromium } from './serve.mjs';
-import { dbg, finishDraft, playOne } from './play-helpers.mjs';
+import { dbg, waitStart, playMove, movedTo } from './helpers.mjs';
 
 const dir = process.argv[2] || '.';
 const srv = await serve();
@@ -15,6 +15,7 @@ async function open(name) {
   page.on('console', (m) => { if (m.type() === 'error' && !/peer|WebRTC|ICE/i.test(m.text())) errors.push(`${name}: ${m.text()}`); });
   return { ctx, page };
 }
+const boardOf = (page) => dbg(page, () => JSON.stringify(window.__debug.state().pieces.map(({ id, x, y }) => [id, x, y]).sort()));
 
 try {
   const A = await open('A'), B = await open('B');
@@ -32,21 +33,29 @@ try {
   await B.page.click('#btn-join');
   for (const P of [A, B]) await P.page.waitForSelector('#scr-match:not([hidden])', { timeout: 30000 });
   check(true, 'both reached the match screen');
-  check((await A.page.textContent('#bar-opp .nm')) === '다라', 'host sees the guest name');
+  await A.page.waitForFunction(() => document.querySelector('#bar-opp .nm').textContent === '다라', null, { timeout: 5000 });
+  check(true, 'host sees the guest name');
+  check((await dbg(A.page, () => window.__debug.mySide())) !== (await dbg(B.page, () => window.__debug.mySide())), 'the two players are on opposite sides');
 
-  await Promise.all([finishDraft(A.page), finishDraft(B.page)]);
-  check((await dbg(A.page, () => window.__debug.stateHash())) === (await dbg(B.page, () => window.__debug.stateHash())), 'same state after draft');
-
-  for (let t = 0; t < 10; t++) {
-    const before = await dbg(A.page, () => window.__debug.state().turn);
-    if ((await dbg(A.page, () => window.__debug.state().phase)) !== 'play') break;
-    await Promise.all([playOne(A.page, t % 3), playOne(B.page, (t + 1) % 3)]);
-    for (const P of [A, B]) await P.page.waitForFunction((b) => window.__debug.state().turn > b || window.__debug.state().phase === 'over', before, { timeout: 20000 });
-    const ha = await dbg(A.page, () => window.__debug.stateHash()), hb = await dbg(B.page, () => window.__debug.stateHash());
-    if (ha !== hb) { errors.push(`hash differs at turn ${before}`); break; }
+  await Promise.all([waitStart(A.page), waitStart(B.page)]);
+  const ma = await playMove(A.page);
+  await movedTo(B.page, ma.id, ma.to, 5000);
+  check(true, "the host's move shows on the guest's board");
+  const mb = await playMove(B.page);
+  await movedTo(A.page, mb.id, mb.to, 5000);
+  check(true, "the guest's move shows on the host's board");
+  // 둘이 동시에 몇 초 더 둔다
+  const until = Date.now() + 6000;
+  while (Date.now() < until && (await dbg(A.page, () => window.__debug.state().phase)) === 'play') {
+    await Promise.all([playMove(A.page), playMove(B.page)]);
+    await A.page.waitForTimeout(500);
   }
-  check(!errors.some((e) => e.startsWith('hash')), 'state hashes matched every turn');
+  await A.page.waitForTimeout(800);
+  const seqA = await dbg(A.page, () => window.__debug.state().seq), seqB = await dbg(B.page, () => window.__debug.state().seq);
+  check(seqA === seqB && seqA >= 6, `both boards saw the same ${seqA} moves`);
+  check((await boardOf(A.page)) === (await boardOf(B.page)), 'both boards are identical');
   await A.page.screenshot({ path: `${dir}/two-A.png` });
+  await B.page.screenshot({ path: `${dir}/two-B.png` });
 
   if ((await dbg(A.page, () => window.__debug.state().phase)) === 'play') {
     A.page.once('dialog', (d) => d.accept());
@@ -57,13 +66,15 @@ try {
   const ended = await dbg(A.page, () => window.__debug.state().result.reason);
   check(ended !== 'resign' || (ra === '패배' && rb === '승리'), `resign result A=${ra} B=${rb} (${ended})`);
 
+  const old = await dbg(A.page, () => window.__debug.state().startAt);
   await Promise.all([A.page.click('#btn-rematch'), B.page.click('#btn-rematch')]);
-  for (const P of [A, B]) await P.page.waitForFunction(() => window.__debug.state()?.phase === 'draft' && document.querySelector('#result').hidden, null, { timeout: 20000 });
-  check(true, 'rematch reached a new draft on both sides');
+  await A.page.waitForFunction((t) => window.__debug.state().phase === 'play' && window.__debug.state().startAt > t && document.querySelector('#result').hidden, old, { timeout: 20000 });
+  await B.page.waitForFunction(() => window.__debug.state().phase === 'play' && document.querySelector('#result').hidden, null, { timeout: 20000 });
+  check(true, 'rematch started a new game on both sides');
 
   await B.ctx.close();
-  await A.page.waitForFunction(() => /연결이 끊겼어요… \d+초 기다리는 중/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 });
-  check(true, 'host shows the reconnect wait after the guest tab closes');
+  await A.page.waitForSelector('#result:not([hidden])', { timeout: 30000 });
+  check((await A.page.textContent('#result .result-why')).includes('연결이 끊겼어요'), 'host wins by disconnect when the guest tab closes');
 
   const C = await open('C');
   await C.page.goto(srv.url + '/');
