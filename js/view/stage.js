@@ -1,4 +1,4 @@
-// 무대: 292x322 저해상도 좌표의 캔버스 한 장 (실제 픽셀은 K배: 말만 그 촘촘함을 쓴다). 판, 말, 계획 화살표, 오라, 이펙트 층, 컷인 층을 그린다.
+// 무대: 292x322 저해상도 좌표의 캔버스 한 장 (실제 픽셀은 K배: 말만 그 촘촘함을 쓴다). 판, 말, 대기 원, 이펙트 층, 컷인 층을 그린다.
 import { BOARD_W, BOARD_H, CELL, MARGIN, PIECE_SCALE as K, drawBoard, drawPiece, toPixel, pieceRadius } from './sprites.js';
 
 export const STAGE_W = BOARD_W + 8;
@@ -19,13 +19,14 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
     terrain: [],
     flipped: false,
     mySide: 'han',
-    plan: null,
+    selected: null,      // 고른 내 말 id
     legal: [],
-    auras: new Map(),
-    arrows: [],          // {from:{x,y}, to:{x,y}, color, progress 0..1, broken}
+    cool: new Map(),     // 쉬는 말: id -> {until, total} (performance.now 기준)
+    slides: new Map(),   // 미끄러지는 말: id -> {fx, fy, start, ms}
+    danger: false,       // 내 궁이 노려지는 중
     layers: [],          // 판 위 그리기 함수 (이펙트 등): fn(ctx, t)
     overlays: [],        // 화면 전체 그리기 함수 (컷인 등): fn(ctx, t)
-    dim: 0,              // 화면 정지 때 어둡게
+    dim: 0,
     shakeUntil: 0, shakePower: 0,
     scale: 1,
     offset: { x: 0, y: 0 },
@@ -83,17 +84,25 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
     drawBoard(ctx, st.terrain, t, st.flipped);
     ctx.restore();
     drawLegal(t);
-    drawPlan();
-    for (const a of st.arrows) drawArrow(a);
-    drawAuras(t);
+    if (st.danger) drawDanger(t);
     for (const p of st.pieces) {
-      const { px: x, py: y } = px(p.x, p.y);
+      const { px: x0, py: y0 } = px(p.x, p.y);
+      const sl = st.slides.get(p.id);
+      let x = x0 + (p.dx || 0), y = y0 + (p.dy || 0);
+      if (sl) {
+        const k = Math.min(1, (now - sl.start) / sl.ms);
+        const e = 1 - (1 - k) ** 3;
+        x = sl.fx + (x0 - sl.fx) * e; y = sl.fy + (y0 - sl.fy) * e - Math.sin(k * Math.PI) * 6;
+        if (k >= 1) st.slides.delete(p.id);
+      }
+      x = Math.round(x); y = Math.round(y);
       ctx.save();
       ctx.globalAlpha = p.alpha ?? 1;
-      drawPiece(ctx, p, Math.round(x + (p.dx || 0)), Math.round(y + (p.dy || 0)), { flash: p.flash, selected: p.id === st.plan?.selected, t });
+      drawPiece(ctx, p, x, y, { flash: p.flash, selected: p.id === st.selected, t });
       ctx.restore();
+      const c = st.cool.get(p.id);
+      if (c && now < c.until) drawCool(x, y, pieceRadius(p.kind), (c.until - now) / c.total, p.side === st.mySide);
     }
-    drawPlanGhost();
     for (const fn of st.layers) fn(ctx, t);
     if (st.dim > 0) {
       ctx.fillStyle = `rgba(10,6,20,${st.dim})`;
@@ -116,101 +125,33 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
     }
   }
 
-  function drawArrow({ from, to, color = '#ffe14a', progress = 1, broken = false }) {
-    const a = px(from.x, from.y), b = px(to.x, to.y);
-    const n = Math.max(Math.abs(b.px - a.px), Math.abs(b.py - a.py));
-    const end = Math.floor(n * progress);
-    for (let i = 0; i <= end; i++) {
-      if (broken && i % 4 < 2) continue;
-      const x = Math.round(a.px + ((b.px - a.px) * i) / n), y = Math.round(a.py + ((b.py - a.py) * i) / n);
-      ctx.fillStyle = '#1d120a';
-      ctx.fillRect(x - 2, y - 2, 5, 5);
+  // 쉬는 말: 살짝 어둡게 하고, 남은 시간만큼 둘레에 원을 그린다(12시에서 시계 방향으로 줄어든다)
+  function drawCool(x, y, r, left, mine) {
+    ctx.fillStyle = 'rgba(12, 14, 30, 0.38)';
+    for (let dy = -r + 2; dy < r - 2; dy++) {
+      const half = Math.round(Math.sqrt((r - 2) ** 2 - (dy + 0.5) ** 2));
+      ctx.fillRect(x - half, y + dy, half * 2, 1);
     }
-    for (let i = 0; i <= end; i++) {
-      if (broken && i % 4 < 2) continue;
-      const x = Math.round(a.px + ((b.px - a.px) * i) / n), y = Math.round(a.py + ((b.py - a.py) * i) / n);
-      ctx.fillStyle = color;
-      ctx.fillRect(x - 1, y - 1, 3, 3);
-    }
-    if (progress >= 1 && !broken) { // 도착 칸 표시: 네 귀퉁이 꺾쇠
-      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        ctx.fillStyle = '#1d120a';
-        ctx.fillRect(b.px + sx * 12 - (sx < 0 ? 1 : 4), b.py + sy * 12 - 1, 6, 3);
-        ctx.fillRect(b.px + sx * 12 - 1, b.py + sy * 12 - (sy < 0 ? 1 : 4), 3, 6);
-        ctx.fillStyle = color;
-        ctx.fillRect(b.px + sx * 12 - (sx < 0 ? 0 : 3), b.py + sy * 12, 4, 1);
-        ctx.fillRect(b.px + sx * 12, b.py + sy * 12 - (sy < 0 ? 0 : 3), 1, 4);
-      }
+    const R = r + 2.5, n = Math.ceil(64 * left);
+    for (let i = 0; i < 64; i++) {
+      const a = -Math.PI / 2 + (i / 64) * Math.PI * 2;
+      const qx = x + Math.cos(a) * R, qy = y + Math.sin(a) * R;
+      ctx.fillStyle = i < n ? (mine ? '#ffe14a' : '#ffffff') : 'rgba(0,0,0,0.25)';
+      ctx.fillRect(qx - 1, qy - 1, 2, 2);
     }
   }
 
-  // 내 계획: 이동 화살표, 수비 방패 표식, 읽기 표식
-  function drawPlan() {
-    const o = st.plan;
-    if (!o) return;
-    if (o.move) {
-      const p = st.pieces.find((q) => q.id === o.move.pieceId);
-      if (p) drawArrow({ from: p, to: o.move.to, color: '#ffe14a' });
-    }
-    if (o.read) {
-      const p = st.pieces.find((q) => q.id === o.read.pieceId);
-      if (p) drawArrow({ from: p, to: o.read.to, color: '#c86bff' });
-    }
-  }
-  function drawPlanGhost() {
-    const o = st.plan;
-    if (o?.def) {
-      const p = st.pieces.find((q) => q.id === o.def.pieceId);
-      if (p) {
-        const { px: x, py: y } = px(p.x, p.y);
-        // 작은 방패 + 단계 점
-        const sx = x + 6, sy = y - pieceRadius(p.kind) - 4;
-        ctx.fillStyle = '#1d120a'; ctx.fillRect(sx - 1, sy - 1, 11, 11); ctx.fillRect(sx + 1, sy + 10, 7, 2);
-        ctx.fillStyle = '#5fd0ff'; ctx.fillRect(sx, sy, 9, 7); ctx.fillRect(sx + 1, sy + 7, 7, 2); ctx.fillRect(sx + 3, sy + 9, 3, 1);
-        ctx.fillStyle = '#c8f4ff'; ctx.fillRect(sx, sy, 9, 1);
-        for (let i = 0; i < o.def.gi; i++) { ctx.fillStyle = '#ffffff'; ctx.fillRect(sx + 1 + i * 3, sy + 3, 2, 2); }
-      }
-    }
-  }
-
-  // 기세 오라: 건 단계(1~3)만큼 커지는 도트 불꽃. 말 뒤에 그려서 테두리 밖으로 혀가 넘실댄다.
-  function drawAuras(t) {
-    const hot = ['#ffffff', '#fff07a', '#ffc23c', '#f47a24', '#c8361a'];
-    for (const [id, level] of st.auras) {
-      const p = st.pieces.find((q) => q.id === id);
-      if (!p || level <= 0) continue;
-      const c = px(p.x, p.y);
-      const x = Math.round(c.px + (p.dx || 0)), y = Math.round(c.py + (p.dy || 0));
-      const r = pieceRadius(p.kind);
-      // 바닥 빛
-      ctx.fillStyle = `rgba(255,150,40,${0.12 + level * 0.08})`;
-      const g = r + 3 + level * 3;
-      for (let dy = -g; dy < g; dy++) {
-        const half = Math.round(Math.sqrt(g * g - (dy + 0.5) ** 2));
-        ctx.fillRect(x - half, y + dy, half * 2, 1);
-      }
-      // 불꽃 혀: 둘레에서 바깥·위로
-      const n = 14 + level * 6;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        const flick = (Math.sin(t * 14 + i * 2.3) + Math.sin(t * 9 + i * 1.1)) / 4 + 0.5;
-        const len = Math.round(2 + level * 2 + flick * level * 2 + (Math.sin(a) < 0 ? level * 2 : 0)); // 위쪽이 더 길다
-        const bx = x + Math.cos(a) * (r - 1), by = y + Math.sin(a) * (r - 1);
-        for (let k = 0; k < len; k++) {
-          const f = k / len;
-          const ox = Math.round(bx + Math.cos(a) * k * 0.6), oy = Math.round(by + Math.sin(a) * k * 0.6 - k * 0.7);
-          ctx.fillStyle = hot[Math.min(4, Math.floor(f * 4) + (i % 2))];
-          ctx.fillRect(ox, oy, k < len / 2 ? 2 : 1, 1);
-        }
-      }
-      // 3단계: 튀는 불티
-      if (level >= 3) {
-        for (let i = 0; i < 6; i++) {
-          const k = (t * 1.3 + i / 6) % 1;
-          ctx.fillStyle = k < 0.5 ? '#fff07a' : '#f47a24';
-          ctx.fillRect(Math.round(x + Math.sin(i * 2.7 + t * 3) * (r + 2)), Math.round(y - r - k * 14), 1, 1);
-        }
-      }
+  // 내 궁이 노려질 때: 궁 둘레가 붉게 뛴다
+  function drawDanger(t) {
+    const k = st.pieces.find((p) => p.side === st.mySide && p.kind === 'king');
+    if (!k) return;
+    const { px: x, py: y } = px(k.x, k.y);
+    const pulse = (Math.sin(t * 12) + 1) / 2;
+    const R = pieceRadius('king') + 4 + pulse * 3;
+    ctx.fillStyle = `rgba(255, 60, 60, ${0.25 + pulse * 0.3})`;
+    for (let dy = -R; dy < R; dy++) {
+      const half = Math.round(Math.sqrt(R * R - (dy + 0.5) ** 2));
+      ctx.fillRect(x - half, y + dy, half * 2, 1);
     }
   }
 
@@ -223,12 +164,24 @@ export function createStage(canvas, { onPick = () => {} } = {}) {
       st.flipped = mySide === 'cho';
       st.terrain = state.terrain;
       st.pieces = state.pieces.map((p) => ({ ...p, dx: 0, dy: 0, alpha: 1, flash: false }));
-      st.arrows = [];
-      st.auras.clear();
+      st.cool.clear();
+      st.slides.clear();
+      st.selected = null;
+      st.legal = [];
+      st.danger = false;
     },
-    setPlan(order) { st.plan = order; },
+    // 방장이 확정한 수 하나를 화면에 옮긴다
+    applyMove(ev, until) {
+      if (ev.captured) st.pieces = st.pieces.filter((p) => p.id !== ev.captured.id);
+      const p = st.pieces.find((q) => q.id === ev.id);
+      if (!p) return;
+      const from = px(p.x, p.y);
+      p.x = ev.to.x; p.y = ev.to.y;
+      st.slides.set(p.id, { fx: from.px, fy: from.py, start: performance.now(), ms: reducedMotion() ? 1 : 140 });
+      st.cool.set(p.id, { until, total: ev.cd });
+    },
+    setSelected(id) { st.selected = id; },
     setLegal(squares) { st.legal = squares || []; },
-    setAura(pieceId, level) { if (level > 0) st.auras.set(pieceId, level); else st.auras.delete(pieceId); },
     shake(power, ms) { st.shakePower = power; st.shakeUntil = performance.now() + ms; },
     destroy() { cancelAnimationFrame(raf); removeEventListener('resize', fit); ro?.disconnect(); },
   };

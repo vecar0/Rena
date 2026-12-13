@@ -21,7 +21,7 @@ export function createLoopbackPair() {
   return [a, b];
 }
 
-const PREFIX = 'dsjg-v1-';
+const PREFIX = 'gsjg-rt1-'; // 실시간판: 예전 턴제판과 섞이지 않게
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const makeRoomCode = (rng = Math.random) => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(rng() * CODE_CHARS.length)]).join('');
 
