@@ -1,4 +1,4 @@
-// 판(시작 배치 + 지형) + 말 14종을 PNG로 그린다. 사용: node e2e/sprites-sheet.mjs [출력경로] [배율]
+// 판(시작 배치) + 말 14종을 PNG로 그린다. 사용: node e2e/sprites-sheet.mjs [출력경로] [배율]
 import { serve, chromium } from './serve.mjs';
 
 const out = process.argv[2] || 'sprites-sheet.png';
@@ -15,7 +15,7 @@ await page.evaluate(async (zoom) => {
   document.head.append(link);
   await new Promise((r) => { link.onload = r; link.onerror = r; });
   const S = await import('/js/view/sprites.js');
-  const { createMatch } = await import('/js/rules/setup.js');
+  const { initialPieces } = await import('/js/rules/board.js');
   const W = S.BOARD_W + 90, H = S.BOARD_H;
   const c = document.createElement('canvas');
   c.width = W * zoom; c.height = H * zoom;
@@ -24,9 +24,8 @@ await page.evaluate(async (zoom) => {
   ctx.imageSmoothingEnabled = false;
   ctx.scale(zoom, zoom);
   ctx.fillStyle = '#16121c'; ctx.fillRect(0, 0, W, H);
-  const m = createMatch('sheet-seed', 'sheet');
-  S.drawBoard(ctx, m.terrain, 0.3, false);
-  for (const p of m.pieces) {
+  S.drawBoard(ctx, [], 0.3, false);
+  for (const p of initialPieces()) {
     const q = S.toPixel(p.x, p.y, false);
     S.drawPiece(ctx, p, q.px, q.py, { selected: p.id === 'han-ma-0', flash: p.id === 'cho-po-1', t: 0 });
   }
