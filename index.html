@@ -2,86 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="claude:search" content="기세 장기 실시간 장기 난투 도트 1:1 친구 대전 웹게임">
-<meta name="description" content="턴 없이 동시에 두는 실시간 장기 난투. 옮긴 말은 잠깐 쉬어요. 친구와 1:1로 2~3분 한 판">
-<title>기세 장기</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
-<link rel="stylesheet" href="css/style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="0; url=rena/">
+<title>Rena</title>
+<style>body{background:#080306}</style>
 </head>
-<body>
-<main id="app">
-
-  <section id="scr-lobby" class="screen">
-    <header class="brand">
-      <div class="cover"><canvas id="logo" width="152" height="80" aria-hidden="true"></canvas></div>
-      <h1>기세 장기</h1>
-      <p class="tagline">턴 없이 동시에 두는 실시간 장기 난투</p>
-    </header>
-    <label class="field">닉네임<input id="name" maxlength="12" autocomplete="nickname" placeholder="이름을 적어 주세요"></label>
-    <div class="menu">
-      <button id="btn-host" class="tile tile-han">방 만들기</button>
-      <div class="join">
-        <input id="join-code" maxlength="5" placeholder="코드 5자리" autocapitalize="characters" spellcheck="false" aria-label="방 코드">
-        <button id="btn-join" class="tile tile-cho">참가</button>
-      </div>
-      <div class="cpu">
-        <button id="btn-cpu-easy" class="tile">CPU 연습 · 쉬움</button>
-        <button id="btn-cpu" class="tile">CPU 연습 · 보통</button>
-      </div>
-    </div>
-    <details class="rules">
-      <summary>규칙 한눈에 보기</summary>
-      <ol>
-        <li>장기와 같은 판, 같은 말, 같은 움직임이에요. 상대 <b>궁을 먼저 잡으면</b> 이겨요.</li>
-        <li><b>턴이 없어요.</b> 두 사람이 동시에, 아무 때나 내 말을 옮겨요.</li>
-        <li>옮긴 말은 잠깐 <b>쉬어요</b>. 졸 1.5초, 사·궁 2초, 마·상 3초, 포 3.5초, 차 4초. 쉬는 말에는 줄어드는 원이 보여요.</li>
-        <li>장군을 피할 의무는 없어요. 방심하면 궁이 그대로 잡혀요.</li>
-        <li>2분이 지나면 <b>최후의 결전</b>: 쉬는 시간이 절반이 돼요.</li>
-        <li>3분이 되면 남은 말 점수로 가려요. 차 13, 포 7, 마 5, 상 3, 사 3, 졸 2.</li>
-      </ol>
-    </details>
-  </section>
-
-  <section id="scr-room" class="screen" hidden>
-    <p class="room-say">친구에게 이 코드를 알려 주세요</p>
-    <div id="room-code" class="room-code" aria-live="polite"></div>
-    <input id="invite-link" class="invite" readonly aria-label="초대 링크">
-    <button id="btn-copy-link" class="tile">초대 링크 복사</button>
-    <p class="room-wait"><span class="dots"></span>상대가 들어오기를 기다리는 중</p>
-    <button id="btn-cancel" class="tile tile-small">그만두기</button>
-  </section>
-
-  <section id="scr-match" class="screen" hidden>
-    <div class="arena">
-      <div id="bar-opp" class="bar"><span class="who"><i class="seal"></i><b class="nm"></b></span><span class="cap"></span></div>
-      <div class="clock"><span id="clock-label"></span><div id="timer" class="timer"><i></i></div></div>
-      <div id="stage-wrap"><canvas id="stage" aria-label="장기판"></canvas></div>
-    </div>
-    <div class="desk">
-      <div id="bar-me" class="bar"><span class="who"><i class="seal"></i><b class="nm"></b></span><span class="cap"></span></div>
-      <div id="controls">
-        <p id="hint" class="hint">내 말을 누르고, 갈 칸을 누르세요</p>
-        <button id="btn-resign" class="quiet">기권하기</button>
-      </div>
-    </div>
-  </section>
-
-  <section id="result" class="result" hidden>
-    <div class="result-card">
-      <h2 class="result-title"></h2>
-      <p class="result-why"></p>
-      <dl class="result-stats"></dl>
-      <button id="btn-rematch" class="tile tile-han">재대결</button>
-      <button id="btn-lobby" class="tile tile-small">로비로</button>
-    </div>
-  </section>
-
-  <div id="toast" role="status" aria-live="polite" hidden></div>
-  <button id="btn-mute" class="mute" aria-label="소리 끄기">♪</button>
-</main>
-<script src="vendor/peerjs.min.js"></script>
-<script type="module" src="js/main.js"></script>
-</body>
+<body></body>
 </html>
