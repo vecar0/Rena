@@ -16,6 +16,9 @@ r('</style>',ff+C+'</style>');r('<title>레나 포커 테이블</title>','<title
 k=m.index('function size(){');m=m[:k]+E+G+'\n'+m[k:]
 k=m.index('function point(e){');j=m.index('\n',k);m=m[:k]+'function point(e){cam.tx=e.clientX/innerWidth-.5}'+m[j:]
 r('meButtons();','boot();')
+import json
+for a,b in json.load(open('iris_art.json')).values():r(a,b)
+r('cur.gx/m.tw,cur.gy/m.th','cur.gx*1.7/m.tw,cur.gy*1.4/m.th')
 # 눈동자: 잔동작의 폭과 횟수를 조금만 늘린다
 r("MK=[{gx:-6,gy:1,","MK=[{gx:-8,gy:1,");r("{gx:4,gy:6,p:.35,arm","{gx:5.5,gy:7,p:.35,arm");r("{gx:6,gy:-1,lean","{gx:8,gy:-1.5,lean");r("{gx:0,gy:0,sh:.5,p:-.3}","{gx:4,gy:-2.5,sh:.5,p:-.3}");r("{gx:-3,gy:6,p:.3","{gx:-5,gy:7,p:.3");r("{gx:3,gy:-2,p:-.35","{gx:5,gy:-3,p:-.35")
 r("-.5)*2.6;","-.5)*4.4;");r("-.5)*1.6;mS=","-.5)*2.4;mS=");r("mT=mE+.45+hsh(mN+.7)*.9","mT=mE+.4+hsh(mN+.7)*.7")
@@ -30,13 +33,13 @@ r("draw('chB');draw('chR');draw('chipG');if(Math.abs(st.hp.x)<1600)draw('heap');
 k=m.index('function render()');j=m.index('front()}',k);R=m[k:j]
 for z in('cardL','cardR'):R=R.replace("draw('%s'"%z,"herFan('%s'"%z)
 R=R.replace("SH=1;","SH=0;").replace("herFan('cardL',null,.5*ss(.8,1,e),0);herFan('cardR',null,.5*ss(.8,1,e),0);","");m=m[:k]+R+m[j:]
-r("if(hn=='F')draw('cF');","");r("if(hn=='P')draw('cP');","");r("if(hn!='K')draw('arm'+(hn||'L'));","drawArmUp();if(hn!='K'&&!(WN.hold&&WN.al>=1))draw('arm'+(hn||'L'),null,WN.hold&&WN.al>.5?0:1);");r("draw('rufL');front()}","draw('rufL');if(WN.on){herLight(0);pass3([],{pre:glassShade});drawGlass(0);herLight(1)}drawArmFore();front()}")
+r("if(hn=='F')draw('cF');","");r("if(hn=='P')draw('cP');","");r("if(hn!='K')draw('arm'+(hn||'L'));","if(WN.on&&(WN.ph<2||WN.ph>6)){herLight(0);pass3([],{pre:glassShade});drawGlass(0);herLight(1)}if(hn!='K'&&!(WN.hold&&WN.ph&&WN.ma<=0))draw('arm'+(hn||'L'),null,WN.hold&&WN.ph?WN.ma:1);drawArmUp();");r("draw('rufL');front()}","draw('rufL');if(WN.on&&WN.ph>1&&WN.ph<7){herLight(0);pass3([],{pre:glassShade});drawGlass(0);herLight(1)}drawArmFore();front()}")
 k=m.index('function front(){');j=m.index(' stars(1);',k);m=m[:k]+'function front(){if(DK.x<=.01)props(1);if(DK.x>.01){PA=DK.x;tableDraw(0)}PA=1;drawTable();drawFan();nightDraw();if(DK.x>.01){silDraw();PA=DK.x;props(0);PA=1;if(!WN.held)drawGlass(0,1,DK.x)}if(G.phase==`door`)drawHand();if(DK.x<.4)\n'+m[j:]
 r("window.model={tick,","window.model={WN,drink,G,HN,HD,P3,W3,R3:()=>R3,PO,P3s,fanAt,homeAt,hit,commit,best,EX,askHer,choices,LY,get V(){return V},get time(){return time},cur,tick,")
 r("V.w*.75,V.h*1.1),.06)","V.w*.75,V.h*1.1),.06*(1-DK.x))")
 r('function put(tex,f,al=1,dk=1,vr=null){const m=G1;','let PA=1;function put(tex,f,al=1,dk=1,vr=null){al*=PA;const m=G1;')
 # 팔을 들면 소매 자락도 바깥으로 따라 들린다
-r(" if(k=='bowc'){const z=m.sw*.35"," if(k=='rufL'&&WN.on&&WN.u>0){const g=ss(0,1,WN.u);for(let o=0;o<n;o++){const h=ss(1960,2300,Y[o]),q=.1*g*h,C=Math.cos(q),S=Math.sin(q),a=P[o*2]-455,b=P[o*2+1]-1960;P[o*2]=455+C*a-S*b;P[o*2+1]=1960+S*a+C*b-20*g*h}}\n if(k=='bowc'){const z=m.sw*.35")
+r(" if(k=='bowc'){const z=m.sw*.35"," if(k=='rufL'&&WN.on&&WN.u>0){const g=ss(0,1,WN.u);for(let o=0;o<n;o++){const h=ss(1960,2300,Y[o]),q=.1*g*h,C=Math.cos(q),S=Math.sin(q),a=P[o*2]-455,b=P[o*2+1]-1960;P[o*2]=455+C*a-S*b;P[o*2+1]=1960+S*a+C*b-20*g*h}}\n if(k=='armL'&&MA)tpsRun(MA,P,n);\n if(k=='bowc'){const z=m.sw*.35")
 # 와인 마시는 입 그림
 _j=m.index('const D=')+8;_D,_e=__import__('json').JSONDecoder().raw_decode(m[_j:]);_D['tex'].update(__import__('json').load(open('sip_art.json')));m=m[:_j]+__import__('json').dumps(_D,ensure_ascii=False,separators=(',',':'))+m[_j+_e:]
 # 어둠 속 흐린 레나

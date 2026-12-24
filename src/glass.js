@@ -1,7 +1,7 @@
 // ==== 와인잔: 3D 유리와 흐르는 와인, 레나가 들어 마시는 동작 ====
 // 잔의 옆모습 [반지름, 높이]. 한 단위는 100
 const GO=[[0,0],[1.02,.0],[1.08,.03],[1.05,.075],[.7,.13],[.3,.24],[.17,.5],[.145,1.2],[.14,2.2],[.16,2.75],[.3,3.02],[.72,3.22],[1.12,3.6],[1.38,4.15],[1.46,4.7],[1.42,5.35],[1.29,6.1],[1.13,6.85],[1.1,6.98]],GI=[[0,3.14],[.35,3.17],[.7,3.3],[1.06,3.65],[1.32,4.18],[1.4,4.7],[1.36,5.35],[1.23,6.1],[1.07,6.85],[1.05,6.98]],GRm=1.07,GRy=6.96,GYc=4.8,GRP=1.4;
-const WN={tab:null,p:[0,0,0],q:[0,0,0,1],V:.44,V0:.44,lv:0,ax:0,az:0,vx:0,vz:0,m:[0,0,0],mv:[0,0,0],pc:null,pv:[0,0,0],on:0,t:0,u:0,b:0,al:0,wet:new Float32Array(48*32),w8:new Uint8Array(48*32),act:0,sips:0,fl:0,G:[0,0],E:[0,0],r:0,rush:0};
+const WN={tab:null,p:[0,0,0],q:[0,0,0,1],V:.44,V0:.44,lv:0,ax:0,az:0,vx:0,vz:0,m:[0,0,0],mv:[0,0,0],pc:null,pv:[0,0,0],on:0,t:0,u:0,b:0,al:0,ma:1,mo:0,wet:new Float32Array(48*32),w8:new Uint8Array(48*32),act:0,sips:0,fl:0,G:[0,0],E:[0,0],r:0,rush:0};
 const qr=(q,v)=>{const x=q[0],y=q[1],z=q[2],w=q[3],a=y*v[2]-z*v[1]+w*v[0],b=z*v[0]-x*v[2]+w*v[1],c=x*v[1]-y*v[0]+w*v[2];return[v[0]+2*(y*c-z*b),v[1]+2*(z*a-x*c),v[2]+2*(x*b-y*a)]},radI=y=>{for(let i=1;i<GI.length;i++)if(y<=GI[i][1]){const a=GI[i-1],b=GI[i];return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]||1)}return GRm};
 // 잔 속을 고르게 채운 점들: 기울기가 어떻든 와인의 양이 그대로가 되는 수면 높이를 구한다
 const WPT=(()=>{const a=[];let i=0;while(a.length<1400){i++;const h=(k,b)=>{let f=1,r=0;while(k){f/=b;r+=f*(k%b);k=Math.floor(k/b)}return r},x=h(i,2)*2.8-1.4,z=h(i,3)*2.8-1.4,y=3.14+h(i,5)*3.84;if(Math.hypot(x,z)<radI(y))a.push([x,y-GYc,z])}return a})(),WH=new Float32Array(1400);
@@ -14,18 +14,18 @@ const mixA=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),ssm=(a,b,x)=>ease((x-a)/(b-a));
 function drink(){if(WN.on||WN.V<.12||cur.hand||grip||grip2)return false;Object.assign(WN,{on:1,ph:0,t:0,rush:0,b:0,sw:0,got:0});return true}
 const drinkDone=()=>{if(WN.on)WN.rush=1;return until(()=>!WN.on,9)};
 // 단계: 1 뻗기 2 쥐기 3 들기 4 기울여 마시기 5 내리기 6 놓기
-const DUR=[.42,.66,.2,1.15,9,1.15,.18,.66];
+const DUR=[.36,.78,.2,1.15,9,1.15,.18,.86];
 function drinkTick(dt){const w=WN,k=w.on?(w.rush&&w.ph!=4?1.7:1):0;w.hold=0;if(!w.on)return;w.t+=dt*k;const f=Math.min(1,w.t/DUR[w.ph]),H=P3s([w.tab[0],GRP,w.tab[2]]),next=()=>{w.ph++;w.t=0};
  // 손이 쉬는 자리에서 잔 다리로, 다시 입으로
  const R=[915,H[1]-95],go=w.ph==1?ease(f):w.ph==7?1-ease(f):w.ph?1:0,up=w.ph<3?0:w.ph==3?ease(f):w.ph==4?1:w.ph==5?1-ease(f):0;w.u=up;
- if(w.ph==0){tg.la=.55;tg.lw=.35;tg.gx=-7;tg.gy=8;if(f>.35){tg.p=.5;tg.lean=-.15}w.al=hsm(.62,1,f);w.G=R;if(f>=1)next()}
- else if(w.ph==1){w.al=1;w.G=mixA(R,[H[0],H[1]],ease(f));if(f>=1){next();snd('tick',.35)}}
+ if(w.ph==0){tg.la=.55;tg.lw=.35;tg.gx=-7;tg.gy=8;if(f>.35){tg.p=.5;tg.lean=-.15}w.al=0;w.G=R;w.mo=0;if(f>=1)next()}
+ else if(w.ph==1){armMix(ease(f/.92));w.G=mixA(R,[H[0],H[1]],ease(f));if(f>=1){next();snd('tick',.35)}}
  else if(w.ph==2){w.G=[H[0],H[1]];tg.gx=-4;tg.gy=5;if(f>=1){next();tg.gx=0;tg.gy=1;tg.p=-.35;tg.lean=.1;tg.la=0;tg.lw=0}}
  else if(w.ph==3){if(f>=1){next();blink=time}}
  else if(w.ph==4){const lo=rimLow(w.q)[1]-qr(w.q,[0,GYc,0])[1],reach=w.lv+.02-lo,end=w.rush||w.got>=.085||w.t>4.2;if(end){next();w.fl=0;w.bt=w.b;cur.mouth=null}else{const v=w.fl?.35:Math.min(1.15,.25+Math.max(0,-reach)*1.6);if(reach<.05)w.b+=dt*v;w.b=Math.min(1.36,w.b);w.fl=reach>-.03?1:0;if(w.fl){const d=dt*.052;w.V-=d;w.got+=d}if(w.fl){cur.ex='shut';cur.exT=time+.25}tg.sh=w.fl?.12+.25*Math.max(0,Math.sin(w.t*7)):0;if(w.fl&&!w.gl)snd('gulp',.6);w.gl=w.fl}}
  else if(w.ph==5){if(w.t<.2)cur.ex=null;w.b=w.bt*(1-ssm(0,.62,f));if(f>.35){tg.p=.2;tg.gx=-5;tg.gy=7;tg.sh=0}if(f>=1){next();w.b=0;snd('clink',.5);w.mv[1]-=1.1;w.vx+=.5}}
  else if(w.ph==6){w.G=[H[0],H[1]];if(f>=1)next()}
- else{w.G=mixA([H[0],H[1]],R,ease(f));w.al=1-ssm(.6,1,f);if(f<.5){tg.la=.5;tg.lw=.3}else{tg.la=0;tg.lw=0}tg.gx=0;tg.gy=0;if(f>=1){w.on=0;w.al=0;w.sips++;Object.assign(tg,{p:0,lean:0,la:0,lw:0});blink=time;G.next=Math.max(G.next,time+.8);}}
+ else{w.G=mixA([H[0],H[1]],R,ease(f));armMix(1-ease((f-.06)/.9));tg.la=0;tg.lw=0;tg.gx=0;tg.gy=0;if(f>=1){w.on=0;w.al=0;w.mo=0;w.sips++;Object.assign(tg,{p:0,lean:0,la:0,lw:0});blink=time;G.next=Math.max(G.next,time+.8);}}
  // 입: 잔이 다가오면 벌리고, 닿으면 입술로 물고, 떼면 머금었다 삼키고 평소 얼굴로 돌아온다
  if(!G.talk){if(w.ph==3&&f>.7)cur.mouth='m_sip';else if(w.ph==4)cur.mouth=w.fl||w.got>0?'m_drk':'m_sip';else if(w.ph==5)cur.mouth=f<.1?'m_sip':f<.8?'m_swl':null;else if(w.ph==7&&f>.5)cur.mouth=null}
  // 잔의 자세: 옆으로 roll, 앞뒤로 b
@@ -36,7 +36,7 @@ function drinkTick(dt){const w=WN,k=w.on?(w.rush&&w.ph!=4?1.7:1):0;w.hold=0;if(!
  w.E=mixA([192+130*go,2588],[325,2440],ssm(0,1,up));
  // 손목은 팔뚝을 따라가되 조금 덜 돈다
  {const E=w.E;w.r=(Math.atan2(w.G[1]-E[1],w.G[0]-E[0])-Math.atan2(AGR[1]-ACE[1],AGR[0]-ACE[0]))*.6}
- w.hold=1}
+ w.hold=1;morphSet()}
 // ---- 와인: 관성으로 쏠리고, 되돌아오며 출렁이고, 벽을 적신다 ----
 function wineTick(dt){const w=WN;w.tab=glassHome();if(!w.on){w.p=[...w.tab];w.q=[0,0,0,1]}dt=Math.min(dt,.04);if(!(dt>0))return;const c=glassC(),pc=w.pc||c,v=c.map((x,i)=>(x-pc[i])/dt),jump=Math.hypot(...v)>90,ac=v.map((x,i)=>jump?0:Math.max(-160,Math.min(160,(x-w.pv[i])/dt)));w.pc=c;w.pv=jump?[0,0,0]:v;
  const g=62,jk=Math.abs(st.jo.v)>4&&!w.held?(w.jo?0:Math.abs(st.jo.v)*.09):0;w.jo=Math.abs(st.jo.v)>4;if(jk){w.vx+=jk*.7;w.mv[0]+=jk*.5}
@@ -98,7 +98,18 @@ function drawGlass(depth,lt=1,al=1){if(!RG||!WN.tab)return;const w=WN,{p,u,O,I}=
 // ---- 잔을 든 팔: 위팔과 팔뚝을 따로, 팔꿈치와 손목에서 이어 움직인다 ----
 let WM=null;const ASC=1.04,ACE=[125,870],AWR=[550,415],AGR=[862,190],ASH=[432,2125];
 async function wineArt(){WM=gridMesh('wa',36,36);await Promise.all(Object.entries(WINE_ART).map(async([k,a])=>{const i=new Image;i.src=a.src;await i.decode();texOf(k,i)}))}
-const armPut=(k,f,al)=>{const a=WINE_ART[k],m=WM;gl.uniform4f(uV,1,1,0,0);for(let o=0;o<m.n;o++){const p=f(a.x+a.w*m.T[o*2],a.y+a.h*m.T[o*2+1]);m.P[o*2]=p[0];m.P[o*2+1]=p[1]}gl.uniform1f(uF,al);gl.uniform1f(uD,1);gl.uniform1f(uE,0);gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.P);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TX[k]);gl.drawElements(gl.TRIANGLES,m.cnt,gl.UNSIGNED_INT,0)};
+// 쉬는 팔과 잔 든 팔은 다른 그림이다. 팔꿈치, 손목, 손가락 끝을 짝지어 두 그림을 같은 모양으로 휘어 가며 잇는다
+const KA=[[109,2606],[266,2679],[436,2657],[583,2630],[661,2685],[332,2349],[508,2428],[608,2466],[804,2484],[940,2476],[970,2544],[1090,2565],[1182,2748],[1175,2619],[1055,2630],[1107,2818],[869,2576],[1020,2831],[891,2822],[758,2669],[322,2175],[585,2238],[219,2380],[565,2328],[133,2486]];const KBA=[[0,88,974],[0,247,919],[0,405,722],[0,557,516],[0,631,442],[0,92,731],[1,225,777],[0,472,412],[0,575,245],[0,640,138],[0,709,138],[0,793,58],[0,952,159],[0,898,153],[0,774,236],[0,966,272],[0,691,217],[0,836,319],[0,772,362],[0,676,349],[1,91,547],[1,239,509],[1,47,753],[1,253,633],[1,40,848]];let MA=null,MB=null,KX=null;
+function armMix(m){const w=WN;w.mo=m;w.al=ssm(.43,.57,m);w.ma=1-ssm(.55,.69,m)}
+function tpsFit(P,Q){const n=P.length,N=n+3,M=[];const U=r=>r>0?r*Math.log(r):0;for(let i=0;i<N;i++){const r=new Float64Array(N+2);if(i<n){for(let j=0;j<n;j++)r[j]=U(((P[i][0]-P[j][0])**2+(P[i][1]-P[j][1])**2)/1e5);r[i]+=.012;r[n]=1;r[n+1]=P[i][0]/1e3;r[n+2]=P[i][1]/1e3;r[N]=Q[i][0]-P[i][0];r[N+1]=Q[i][1]-P[i][1]}else for(let j=0;j<n;j++)r[j]=i==n?1:P[j][i-n-1]/1e3;M.push(r)}
+ for(let c=0;c<N;c++){let b=c;for(let i=c+1;i<N;i++)if(Math.abs(M[i][c])>Math.abs(M[b][c]))b=i;[M[c],M[b]]=[M[b],M[c]];const p=M[c][c]||1e-9;for(let i=0;i<N;i++)if(i!=c){const f=M[i][c]/p;if(f)for(let j=c;j<N+2;j++)M[i][j]-=f*M[c][j]}for(let j=c;j<N+2;j++)M[c][j]/=p}
+ return{P,n,a:M.map(r=>r[N]),b:M.map(r=>r[N+1])}}
+function tpsRun(T,V,m){const{P,n,a,b}=T;for(let o=0;o<m;o++){const x=V[o*2],y=V[o*2+1];let u=a[n]+a[n+1]*x/1e3+a[n+2]*y/1e3,v=b[n]+b[n+1]*x/1e3+b[n+2]*y/1e3;for(let j=0;j<n;j++){const r=((x-P[j][0])**2+(y-P[j][1])**2)/1e5;if(r>0){const k=r*Math.log(r);u+=a[j]*k;v+=b[j]*k}}V[o*2]=x+u;V[o*2+1]=y+v}}
+function morphSet(){MA=MB=null;const w=WN,mo=w.mo;if(!w.hold||w.ph!=1&&w.ph!=7||!WM)return;const m=LY.armL;deform(m);
+ KX??=KA.map(p=>{let b=0,e=1e9;for(let o=0;o<m.n;o++){const d=(m.X[o]-p[0])**2+(m.Y[o]-p[1])**2;if(d<e){e=d;b=o}}return b});const a=KX.map(o=>[m.P[o*2],m.P[o*2+1]]),b=KBA.map(([u,x,y])=>(u?upAt():foreAt())(x,y)),k=a.map((p,i)=>[p[0]+(b[i][0]-p[0])*mo,p[1]+(b[i][1]-p[1])*mo]);MA=w.ma>0?tpsFit(a,k):null;MB=tpsFit(b,k)}
+const armPut=(k,f,al)=>{const a=WINE_ART[k],m=WM;gl.uniform4f(uV,1,1,0,0);for(let o=0;o<m.n;o++){const p=f(a.x+a.w*m.T[o*2],a.y+a.h*m.T[o*2+1]);m.P[o*2]=p[0];m.P[o*2+1]=p[1]}if(MB)tpsRun(MB,m.P,m.n);gl.uniform1f(uF,al);gl.uniform1f(uD,1);gl.uniform1f(uE,0);gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.P);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TX[k]);gl.drawElements(gl.TRIANGLES,m.cnt,gl.UNSIGNED_INT,0)};
 function armGeo(){const w=WN,c=Math.cos(w.r),s=Math.sin(w.r),wx=(AWR[0]-AGR[0])*ASC,wy=(AWR[1]-AGR[1])*ASC,Wp=[w.G[0]+c*wx-s*wy,w.G[1]+s*wx+c*wy],l=st.lean.x*LN,E=[w.E[0]+l*.4,w.E[1]-10*br-15*st.sh.x],a0=Math.atan2(AWR[1]-ACE[1],AWR[0]-ACE[0]),L0=Math.hypot(AWR[0]-ACE[0],AWR[1]-ACE[1])*ASC,dx=Wp[0]-E[0],dy=Wp[1]-E[1];return{c,s,Wp,E,a0,L0,a1:Math.atan2(dy,dx),k:Math.hypot(dx,dy)/L0,l}}
-function drawArmUp(){const w=WN;if(!w.hold||w.al<=.5||!WM)return;const g=armGeo(),S=[ASH[0]+g.l,ASH[1]-10*br-15*st.sh.x],u0=Math.atan2(470-ACE[1],181-ACE[0]),d=[S[0]-g.E[0],S[1]-g.E[1]],k=Math.max(.6,Math.hypot(...d)/(404*ASC)),a=Math.atan2(d[1],d[0]),C=Math.cos(a),Z=Math.sin(a),c0=Math.cos(u0),s0=Math.sin(u0);armPut('D1',(x,y)=>{const X=(x-ACE[0])*ASC,Y=(y-ACE[1])*ASC,p=X*c0+Y*s0,q=-X*s0+Y*c0,t=p>0?p*k:p;return[g.E[0]+t*C-q*Z,g.E[1]+t*Z+q*C]},1)}
-function drawArmFore(){const w=WN;if(!w.hold||w.al<=0||!WM)return;const g=armGeo(),C=Math.cos(g.a1),Z=Math.sin(g.a1),c0=Math.cos(g.a0),s0=Math.sin(g.a0);armPut('D2',(x,y)=>{const X=(x-ACE[0])*ASC,Y=(y-ACE[1])*ASC,p=X*c0+Y*s0,q=-X*s0+Y*c0,t=p>0?p*g.k:p,fx=g.E[0]+t*C-q*Z,fy=g.E[1]+t*Z+q*C,hx=(x-AWR[0])*ASC,hy=(y-AWR[1])*ASC,X2=g.Wp[0]+g.c*hx-g.s*hy,Y2=g.Wp[1]+g.s*hx+g.c*hy,b=hsm(.72,1.12,p/g.L0);return[fx+(X2-fx)*b,fy+(Y2-fy)*b]},w.al>.5?1:0)}
+function drawArmUp(){const w=WN;if(!w.hold||w.al<=0||!WM)return;armPut('D1',upAt(),w.al)}
+function upAt(){const g=armGeo(),S=[ASH[0]+g.l,ASH[1]-10*br-15*st.sh.x],u0=Math.atan2(470-ACE[1],181-ACE[0]),d=[S[0]-g.E[0],S[1]-g.E[1]],k=Math.max(.6,Math.hypot(...d)/(404*ASC)),a=Math.atan2(d[1],d[0]),C=Math.cos(a),Z=Math.sin(a),c0=Math.cos(u0),s0=Math.sin(u0);return(x,y)=>{const X=(x-ACE[0])*ASC,Y=(y-ACE[1])*ASC,p=X*c0+Y*s0,q=(-X*s0+Y*c0)*1.3,t=p>0?p*k:p;return[g.E[0]+t*C-q*Z,g.E[1]+t*Z+q*C]}}
+function drawArmFore(){const w=WN;if(!w.hold||w.al<=0||!WM)return;armPut('D2',foreAt(),w.al)}
+function foreAt(){const g=armGeo(),C=Math.cos(g.a1),Z=Math.sin(g.a1),c0=Math.cos(g.a0),s0=Math.sin(g.a0);return(x,y)=>{const X=(x-ACE[0])*ASC,Y=(y-ACE[1])*ASC,p=X*c0+Y*s0,q=(-X*s0+Y*c0)*(1.25-.07*ssm(.35,1,p/g.L0)),t=p>0?p*g.k:p,fx=g.E[0]+t*C-q*Z,fy=g.E[1]+t*Z+q*C,hx=(x-AWR[0])*ASC,hy=(y-AWR[1])*ASC,X2=g.Wp[0]+g.c*hx-g.s*hy,Y2=g.Wp[1]+g.s*hx+g.c*hy,b=hsm(.72,1.12,p/g.L0);return[fx+(X2-fx)*b,fy+(Y2-fy)*b]}}
