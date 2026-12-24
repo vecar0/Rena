@@ -5,7 +5,7 @@ m=open('scene.html').read();S=tempfile.mkdtemp()+'/'
 def r(a,b,c=1):
     global m
     assert m.count(a)==c,(m.count(a),a[:90]);m=m.replace(a,b)
-G=open('phys.js').read()+'\n'+open('game.js').read();U=open('ui.html').read();C=open('ui.css').read();E=open('engine.js').read();G+='\n'+open('hand.js').read()+'\n'+open('cards_art.js').read()+open('cards.js').read()+'\n'+open('hand_art.js').read()+open('wine_art.js').read()+open('glass.js').read()+open('flip.js').read()
+G=open('phys.js').read()+'\n'+open('game.js').read();U=open('ui.html').read();C=open('ui.css').read();E=open('engine.js').read();G+='\n'+open('hand.js').read()+'\n'+open('cards_art.js').read()+open('cards.js').read()+'\n'+open('hand_art.js').read()+open('wine_art.js').read()+open('glass.js').read()+open('flip.js').read()+'\n'+open('light.js').read()
 i=m.index('<div id="t">');j=m.index('<script>');m=m[:i]+U+'<script>'+open('vendor/rapier.js').read()+'</script>'+m[j:]
 txt=''.join(sorted(set(U+G+C+E)|set(map(chr,range(32,127)))));open(S+'gl.txt','w').write(txt);ff=''
 for fam,w,p in[('Batang',w,'fonts/gowun-batang-%s-'+str(w)+'-normal.woff2') for w in(400,700)]:
@@ -37,13 +37,10 @@ r(" if(k=='bowc'){const z=m.sw*.35"," if(k=='rufL'&&WN.on&&WN.u>0){const g=ss(0,
 # 와인 마시는 입 그림
 _j=m.index('const D=')+8;_D,_e=__import__('json').JSONDecoder().raw_decode(m[_j:]);_D['tex'].update(__import__('json').load(open('sip_art.json')));m=m[:_j]+__import__('json').dumps(_D,ensure_ascii=False,separators=(',',':'))+m[_j+_e:]
 # 어둠 속 흐린 레나
-# 조명은 은은하게: 등불 주위만 조금 따뜻하게, 가장자리만 조금 어둡게. 레나 색은 그대로
-r(".2+.02*Math.sin(time*1.7))",".27+.02*Math.sin(time*1.7))")
-r("840,840),.22)","840,840),.28)")
-r("680,680),.2)","680,680),.26)")
-r("1240,1240),.3*fl())","1240,1240),.38*fl())")
-r("put('vig',box(V.x,V.y,V.w,V.h),.75)","put('vig',box(V.x,V.y,V.w,V.h),.9)")
+r("lampY=top+bh*s*.43;","lampY=top+bh*s*.43;LMP.a=[lampX+c*46,lampY];LMP.b=[cx-W2/2+W2*.888+c*46,top+bh*s*.14];LMP.c=[cx-W2/2+W2*.694+c*46,top+bh*s*.225];")
+r("put('vig',box(V.x,V.y,V.w,V.h),.75);setCam()","put('vig',box(V.x,V.y,V.w,V.h),.75*Math.min(1,DK.x/.7)+.3*(1-Math.min(1,DK.x/.7)));setCam()")
 r('function render(){back();','function render(){if(!SIL&&DK.x>.01)silPass();back();')
+r("back();draw('sheet');tableDraw(1);","back();if(!SIL)lightDraw();draw('sheet');tableDraw(1);if(!SIL)lightDraw(1);")
 r('function back(){','function back(){if(SIL)return silBack();')
 for z in('tableDraw(rail){','props(z){','front(){','drawGlass(depth,lt=1,al=1){','herFan(k){'):r('function '+z,'function '+z+'if(SIL)return;')
 open('../index.html','w').write(m);print(len(m)//1024,'KB, 글꼴',len(ff)//1024,'KB')
