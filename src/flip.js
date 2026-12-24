@@ -3,7 +3,7 @@ const HN={m:'',t:0,ph:0,off:1,offTo:0,kick:0,kv:0,w:null,o:null};let HM=null;
 const HTH=[770,470];
 const hnAt=()=>V.wide?{k:1.1,x:V.x+V.w/2-814,y:V.y+V.h-1960}:{k:1.02,x:1216-755,y:V.y+V.h-2120};
 const hsm=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x)};
-async function handArt(){HM=gridMesh('h',44,44);const L=async(k,s)=>{const i=new Image;i.src=s;await i.decode();texOf(k,i)};await Promise.all([...Object.entries(HAND_ART).map(([k,a])=>L(k,a.src)),...ROLL.k.map((q,k)=>L('hr'+k,q.src))]);let t=0;for(const q of ROLL.k){q.t=t;t+=q.d}ROLL.T=t}
+async function handArt(){HM=gridMesh('h',44,44);const L=async(k,s)=>{const i=new Image;i.src=s;await i.decode();texOf(k,i)};await Promise.all([...Object.entries(HAND_ART).map(([k,a])=>L(k,a.src)),...ROLL.k.map((q,k)=>L('hr'+k,q.src))]);ROLL.k[0].d=.12;let t=0;for(const q of ROLL.k){q.t=t;t+=q.d}ROLL.T=t}
 // 그림 위 한 점 -> 화면. 손목 돌리기, 튕기는 반동
 function hnPt(x,y,back){const A=hnAt(),n=HN;let X=x,Y=y;if(back){X-=70;Y+=24}
  // 손목 돌리기: 팔 방향은 그대로 두고 폭만 좁아졌다가 넓어진다
@@ -13,12 +13,13 @@ function hnPt(x,y,back){const A=hnAt(),n=HN;let X=x,Y=y;if(back){X-=70;Y+=24}
 function hnMesh(k,al,at){const m=HM;gl.uniform4f(uV,1,1,0,0);for(let o=0;o<m.n;o++){const p=at(m.T[o*2],m.T[o*2+1]);m.P[o*2]=p[0];m.P[o*2+1]=p[1]}gl.uniform1f(uF,al);gl.uniform1f(uD,1);gl.uniform1f(uE,0);gl.bindVertexArray(m.vao);gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,m.P);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TX[k]);gl.drawElements(gl.TRIANGLES,m.cnt,gl.UNSIGNED_INT,0)}
 function hnPut(k,back,dx=0,dy=0){const a=HAND_ART[k];hnMesh(k,1,(u,v)=>hnPt(a.x+a.w*u+dx,a.y+a.h*v+dy,back))}
 // 애니메이션 한 장: 그린 그대로 놓는다. 늘리거나 겹치지 않는다
-function rollCel(k){const R=ROLL;hnMesh('hr'+k,1,(u,v)=>hnPt(R.x+R.w*u,R.y+R.h*v,1))}
+// 그림과 그림 사이: 손가락이 실제로 움직인 방향으로 앞 그림을 밀고, 절반을 넘으면 뒤 그림을 당겨 온다
+function rollCel(k,t){const R=ROLL,F=ROLLF,N=F.n,z=k<R.k.length-1&&t>0,b=z&&t>=.5,o=(2*k+(b?1:0))*N*N*2,q=z?(b?1-t:t):0;hnMesh('hr'+(b?k+1:k),1,(u,v)=>{const i=o+(Math.round(v*(N-1))*N+Math.round(u*(N-1)))*2;return hnPt(R.x+R.w*(u+(q?F.d[i]*q/F.w:0)),R.y+R.h*(v+(q?F.d[i+1]*q/F.h:0)),1)})}
 // 보는 방향으로 돌려 놓기: 화면 가장자리에서도 그림과 같은 기울기로 보인다
 const facing=p=>{const v=[-p[0],24-p[1],-p[2]],l=Math.hypot(...v),x=-v[1]/l,y=v[0]/l,s=Math.hypot(x,y)||1;return qa(x/s,y/s,0,Math.acos(v[2]/l))};
 const HBS=qa(1,0,0,Math.PI/2);
 // 지금 그림과 그 그림 속 칩의 자리, 크기, 기울기
-function rollStep(dt){const n=HN,R=ROLL,K=R.k;n.u=(n.u+dt)%R.T;let k=0;while(k<K.length-1&&n.u>=K[k+1].t)k++;const a=K[k];if(n.k!=k&&Math.floor(K[(k+1)%K.length].th+.5)!=Math.floor(a.th+.5))snd('tick',.3);n.k=k;return{p:a.c,th:a.th*Math.PI,b:a.b,s:a.r*1.06/100,ax:[...a.a,0]}}
+function rollStep(dt){const n=HN,R=ROLL,K=R.k;n.u=(n.u+dt)%R.T;let k=0;while(k<K.length-1&&n.u>=K[k+1].t)k++;const a=K[k];if(n.k!=k&&Math.floor(K[(k+1)%K.length].th+.5)!=Math.floor(a.th+.5))snd('tick',.3);n.k=k;const e=K[Math.min(k+1,K.length-1)],f=n.f=e==a?0:Math.min(1,(n.u-a.t)/a.d),L=(x,y)=>x+(y-x)*f;return{p:a.c.map((v,i)=>L(v,e.c[i])),th:L(a.th,e.th)*Math.PI,b:a.b.map((v,i)=>L(v,e.b[i])),s:L(a.r,e.r)*1.06/100,ax:(v=>{const l=Math.hypot(...v);return[v[0]/l,v[1]/l,0]})(a.a.map((v,i)=>L(v,e.a[i])))}}
 // 화면 가운데의 카드. 끌면 카드만 따라오고 칩은 제자리에 버틴다
 const acAt=()=>({x:V.x+V.w/2,y:V.y+V.h*(V.wide?.45:.45),s:V.wide?5.7:5.5});
 function aceTick(){const n=HN,o=n.o,a=n.ace,C=acAt(),A=hnAt(),t=time-n.t,d=HD.d&&HD.d.h=='door'?HD.d:null,br=Math.sin(time*1.1)*14;
@@ -28,12 +29,12 @@ function aceTick(){const n=HN,o=n.o,a=n.ace,C=acAt(),A=hnAt(),t=time-n.t,d=HD.d&
   const u=t,k=3200*u+19000*u*u;a.p=at3(C.x+n.ax_+n.dir[0]*k,C.y+n.by+n.ay_+n.dir[1]*k,3);a.z=C.s/3;a.q=qm(facing(a.p),stand(n.cr+n.dir[0]*u*.9,.17));if(u>.7)a.hide=1;
   const T0=.13,T=.47,f=Math.max(0,Math.min(1,(u-T0)/T)),g=f*f,R=ROLL.k[0],c=hnPt(R.c[0],R.c[1],1),x0=C.x+n.ax_*.10,y0=C.y+n.by+n.ay_*.10,s1=A.k*R.r*1.06/100;
   o.p=at3(x0+(c[0]-x0)*f,y0+(c[1]-y0)*g,3.7+(s1-3.7)*hsm(0,1,f));const Q0=qm(facing(o.p),stand(0,.17)),Q1=qm(facing(o.p),qm(qa(...R.a,0,R.th*Math.PI),HBS));o.q=qm(qa(1,0,0,2*Math.PI*hsm(0,1,f)),qs(Q0,Q1,f));if(f<=0)o.q=Q0;
-  if(f>=1){n.m='roll';n.t=time;n.u=n.tot=.15;n.kv=-11;snd('chip',.8);snd('tick',.6)}}}
+  if(f>=1){n.m='roll';n.t=time;n.u=n.tot=0;n.kv=-11;snd('chip',.8);snd('tick',.6)}}}
 function acePull(){const n=HN,l=Math.hypot(n.ax_,n.ay_);if(n.m!='card')return;n.dir=l>90?[n.ax_/l,n.ay_/l]:[.97,-.24];n.by=Math.sin(time*1.1)*14;n.m='drop';n.t=time;n.offTo=0;snd('card')}
 function aceDraw(){const n=HN,o=n.o,a=n.ace;if(n.m!='card'&&n.m!='drop')return;const f=n.m=='drop'?Math.min(1,(time-n.t)/.2):0,q=P3s(o.p),h=n.in;if(!a.hide){const c=P3s(a.p);c[2]*=a.z;put('dark',box(c[0]-c[2]*230,c[1]-c[2]*250,c[2]*480,c[2]*590),.5*h);pass3([a],{air:1});if(f<1)put('dark',box(q[0]-q[2]*122,q[1]-q[2]*100,q[2]*262,q[2]*262),.75*(1-f))}}
 function hnTick(dt){const n=HN,o=n.o;if(!n.m)return;const t=time-n.t;if(n.m=='card'||n.m=='drop')n.in=Math.min(1,n.in+dt*1.4);n.off+=(n.offTo-n.off)*(1-Math.exp(-dt*(n.offTo?5:9)));n.kv+=(-n.kick*420-n.kv*19)*dt;n.kick+=n.kv*dt;n.dx=Math.sin(time*.9)*13;n.dy=Math.sin(time*1.3+1)*12;n.sw=Math.sin(time*.7)*.014;n.wd=1;const A=hnAt();
  if(n.m=='card'||n.m=='drop'){n.wd=1;if(n.m=='card')n.off=1.1;aceTick();if(n.m!='roll')return}
- if(n.m=='roll'){n.tot+=dt;const fin=n.tot>=ROLL.T-.12;if(fin)n.u=0;const r=n.rp=rollStep(fin?0:dt);
+ if(n.m=='roll'){n.tot+=dt;const lt=ROLL.k[ROLL.k.length-1].t,fin=n.tot>=lt;if(fin)n.u=lt+1e-4;const r=n.rp=rollStep(fin?0:dt);
   const c=hnPt(r.p[0],r.p[1],1);n.lay=1;if(o){o.p=at3(c[0],c[1],A.k*r.s);o.q=qm(facing(o.p),qm(qa(...r.ax,r.th),HBS))}if(fin){n.m='turn';n.t=time;n.c0=c;n.l0=1;n.th=r.th;n.ax=r.ax;n.s0=r.s;n.kv=5;snd('card',.35)}}
  else if(n.m=='turn'){const u=Math.min(1,t/.38);n.wd=.5+.5*Math.abs(Math.cos(u*Math.PI));n.pal=u>=.5;const z=hsm(0,1,u),e=hnPt(HTH[0],HTH[1]);const w=n.wd;const x=n.c0[0]+(A.x+HTH[0]*A.k-n.c0[0])*z,y=n.c0[1]+(A.y+HTH[1]*A.k-n.c0[1])*z-Math.sin(u*3.1416)*430;n.lay=n.l0||u>.4?1:0;n.lead=9;const a0=n.th%(2*Math.PI);if(o){o.p=at3(x,y,A.k*(n.s0+(1.86-n.s0)*z)*(1+.12*Math.sin(u*3.14)));const Q0=qm(facing(o.p),qm(qa(...n.ax,a0),HBS)),R=qa(1,0,0,u*2*Math.PI);o.q=qm(R,qs(Q0,HRD,z))}if(u>=1){n.m='ready';n.t=time;n.kv=-4;snd('tick',.8)}}
  else if(n.m=='ready'){n.pal=1;n.lay=1;n.sw-=.02*hsm(0,.3,t);const c=hnPt(HTH[0],HTH[1]);if(o){o.p=at3(c[0],c[1],A.k*1.86);o.q=HRD}if(HD.d&&HD.d.h=='door')n.dx+=Math.sin(time*60)*2.2*hsm(.2,1,t)}
@@ -44,7 +45,7 @@ function flick(){const n=HN,o=n.o,p0=[...o.p],p1=P3.potPos(0);p1[1]=CT/2+.05;con
  o.fol=o=>{const t=time-t0,u=Math.min(1,t/T);o.p=[p0[0]+(p1[0]-p0[0])*u,H-g/2*(t-t1)**2,p0[2]+(p1[2]-p0[2])*u];o.q=qm(qa(0,0,1,.12*(1-u)),qa(1,0,0,.62-(turns*2*Math.PI+.62-.16)*u));o.air=u<t1/T*.6;if(u>=1&&!hit){hit=1;o.fol=null;o.p=p1;P3.wake(o,[.4,8.5,-.6]);o.b.setAngvel({x:-5,y:3,z:2},true);n.land=1}};
  later(.42,()=>{n.offTo=1.15})}
 // 칩은 언제나 손과 손가락보다 위에 그린다
-const hnBack=()=>{const n=HN;if(n.m!='roll'){hnPut('hF',1);return}const b=n.rp.b;hnPut('hB',1,b[0],b[1]);rollCel(n.k||0)};
+const hnBack=()=>{const n=HN;if(n.m!='roll'){hnPut('hF',1);return}const b=n.rp.b;hnPut('hB',1,b[0],b[1]);rollCel(n.k||0,n.f||0)};
 function drawHand(){const n=HN,o=n.o;if(!n.m||!HM)return;const c=o&&!o.dead,D=()=>{if(c)pass3([o],{air:1,lit:1.08})};
  if(n.m=='up'&&n.off>1.05){D();return}if(n.m=='card'||n.m=='drop'){if(n.m=='drop')hnPut('hF',1);aceDraw();D();return}if(n.pal)hnPut(n.m=='up'?'hU':'hR');else hnBack();D()}
 // 어둠 속의 레나: 작게 그려 흐리게 번진 모습만 비친다

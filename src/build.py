@@ -5,21 +5,24 @@ m=open('scene.html').read();S=tempfile.mkdtemp()+'/'
 def r(a,b,c=1):
     global m
     assert m.count(a)==c,(m.count(a),a[:90]);m=m.replace(a,b)
-G=open('phys.js').read()+'\n'+open('game.js').read();U=open('ui.html').read();C=open('ui.css').read();E=open('engine.js').read();G+='\n'+open('hand.js').read()+'\n'+open('cards_art.js').read()+open('cards.js').read()+'\n'+open('hand_art.js').read()+open('wine_art.js').read()+open('glass.js').read()+open('flip.js').read()+'\n'+open('light.js').read()
+G=open('phys.js').read()+'\n'+open('game.js').read();U=open('ui.html').read();C=open('ui.css').read();E=open('engine.js').read();G+='\n'+open('hand.js').read()+'\n'+open('cards_art.js').read()+open('cards.js').read()+'\n'+open('hand_art.js').read()+open('roll_flow.js').read()+open('wine_art.js').read()+open('glass.js').read()+open('flip.js').read()+'\n'+open('light.js').read()
 i=m.index('<div id="t">');j=m.index('<script>');m=m[:i]+U+'<script>'+open('vendor/rapier.js').read()+'</script>'+m[j:]
 txt=''.join(sorted(set(U+G+C+E)|set(map(chr,range(32,127)))));open(S+'gl.txt','w').write(txt);ff=''
 for fam,w,p in[('Batang',w,'fonts/gowun-batang-%s-'+str(w)+'-normal.woff2') for w in(400,700)]:
     for s in('latin','korean'):
         subprocess.run(['pyftsubset',p%s,'--text-file='+S+'gl.txt','--flavor=woff2','--output-file='+S+'o.woff2'],check=True);rng='U+0-24FF' if s=='latin' else 'U+2500-FFFF'
         ff+='@font-face{font-family:%s;font-weight:%d;src:url(data:font/woff2;base64,%s)format("woff2");unicode-range:%s;font-display:block}'%(fam,w,base64.b64encode(open(S+'o.woff2','rb').read()).decode(),rng)
-r('</style>',ff+C+'</style>');r('<title>레나 포커 테이블</title>','<title>Rena</title>')
+r('</style>',ff+C+'</style>');r('<title>레나 포커 테이블</title>','<title>Rena</title>'+open('icon/head.html').read())
 k=m.index('function size(){');m=m[:k]+E+G+'\n'+m[k:]
 k=m.index('function point(e){');j=m.index('\n',k);m=m[:k]+'function point(e){cam.tx=e.clientX/innerWidth-.5}'+m[j:]
 r('meButtons();','boot();')
+# 눈동자: 잔동작의 폭과 횟수를 조금만 늘린다
+r("MK=[{gx:-6,gy:1,","MK=[{gx:-8,gy:1,");r("{gx:4,gy:6,p:.35,arm","{gx:5.5,gy:7,p:.35,arm");r("{gx:6,gy:-1,lean","{gx:8,gy:-1.5,lean");r("{gx:0,gy:0,sh:.5,p:-.3}","{gx:4,gy:-2.5,sh:.5,p:-.3}");r("{gx:-3,gy:6,p:.3","{gx:-5,gy:7,p:.3");r("{gx:3,gy:-2,p:-.35","{gx:5,gy:-3,p:-.35")
+r("-.5)*2.6;","-.5)*4.4;");r("-.5)*1.6;mS=","-.5)*2.4;mS=");r("mT=mE+.45+hsh(mN+.7)*.9","mT=mE+.4+hsh(mN+.7)*.7")
 r('function tick(dt){time+=dt;','function tick(dt){time+=dt;gameTick(dt);');r('const live=time-ptr<3.5;','const live=true;');r('if(!live&&time>nextI)','if(time>nextI)')
 # 화면 범위와 소품
 r('const h=2900,w=h*a;return{x:1216+Math.min(430,w*.075)-w/2,y:130,w,h,wide:1}','const h=innerHeight<480?3760:3640,w=h*a;return{x:1216+Math.min(480,w*.08)-w/2,y:120,w,h,wide:1}')
-r('if(a>1.15)','if(a>1.45)');r('Math.max(2440,2900*a*.86)','Math.max(2440,5000*a)')
+r('if(a>1.15)','if(a>1.45)');r('Math.max(2440,2900*a*.86)','Math.max(2440,5330*a)')
 k=m.index('const PL={');j=m.index('function props(z)');m=m[:k]+"const PL={wide:[['candle',-620,2850,235,1,0]],tall:[]};\n"+m[j:]
 r('sw=Math.max(V.w*1.08,6200)','sw=Math.max(V.w*1.05+Math.abs(V.x+V.w/2-1216)*2.1,6200)')
 # 원래의 그림 칩은 빼고, 카드 두 장은 부채로
@@ -27,7 +30,7 @@ r("draw('chB');draw('chR');draw('chipG');if(Math.abs(st.hp.x)<1600)draw('heap');
 k=m.index('function render()');j=m.index('front()}',k);R=m[k:j]
 for z in('cardL','cardR'):R=R.replace("draw('%s'"%z,"herFan('%s'"%z)
 R=R.replace("SH=1;","SH=0;").replace("herFan('cardL',null,.5*ss(.8,1,e),0);herFan('cardR',null,.5*ss(.8,1,e),0);","");m=m[:k]+R+m[j:]
-r("if(hn=='F')draw('cF');","");r("if(hn=='P')draw('cP');","");r("if(hn!='K')draw('arm'+(hn||'L'));","drawArmUp();if(hn!='K'&&!(WN.hold&&WN.al>=1))draw('arm'+(hn||'L'),null,WN.hold&&WN.al>.5?0:1);");r("draw('rufL');front()}","draw('rufL');if(WN.held)drawGlass(0);drawArmFore();front()}")
+r("if(hn=='F')draw('cF');","");r("if(hn=='P')draw('cP');","");r("if(hn!='K')draw('arm'+(hn||'L'));","drawArmUp();if(hn!='K'&&!(WN.hold&&WN.al>=1))draw('arm'+(hn||'L'),null,WN.hold&&WN.al>.5?0:1);");r("draw('rufL');front()}","draw('rufL');if(WN.on){herLight(0);pass3([],{pre:glassShade});drawGlass(0);herLight(1)}drawArmFore();front()}")
 k=m.index('function front(){');j=m.index(' stars(1);',k);m=m[:k]+'function front(){if(DK.x<=.01)props(1);if(DK.x>.01){PA=DK.x;tableDraw(0)}PA=1;drawTable();drawFan();nightDraw();if(DK.x>.01){silDraw();PA=DK.x;props(0);PA=1;if(!WN.held)drawGlass(0,1,DK.x)}if(G.phase==`door`)drawHand();if(DK.x<.4)\n'+m[j:]
 r("window.model={tick,","window.model={WN,drink,G,HN,HD,P3,W3,R3:()=>R3,PO,P3s,fanAt,homeAt,hit,commit,best,EX,askHer,choices,LY,get V(){return V},get time(){return time},cur,tick,")
 r("V.w*.75,V.h*1.1),.06)","V.w*.75,V.h*1.1),.06*(1-DK.x))")

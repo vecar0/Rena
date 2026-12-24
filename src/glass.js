@@ -6,7 +6,7 @@ const qr=(q,v)=>{const x=q[0],y=q[1],z=q[2],w=q[3],a=y*v[2]-z*v[1]+w*v[0],b=z*v[
 // 잔 속을 고르게 채운 점들: 기울기가 어떻든 와인의 양이 그대로가 되는 수면 높이를 구한다
 const WPT=(()=>{const a=[];let i=0;while(a.length<1400){i++;const h=(k,b)=>{let f=1,r=0;while(k){f/=b;r+=f*(k%b);k=Math.floor(k/b)}return r},x=h(i,2)*2.8-1.4,z=h(i,3)*2.8-1.4,y=3.14+h(i,5)*3.84;if(Math.hypot(x,z)<radI(y))a.push([x,y-GYc,z])}return a})(),WH=new Float32Array(1400);
 function wineLevel(V){const n=WPT.length,q=WN.q,a=2*(q[0]*q[1]+q[3]*q[2]),b=1-2*(q[0]*q[0]+q[2]*q[2]),c=2*(q[1]*q[2]-q[3]*q[0]);for(let i=0;i<n;i++){const p=WPT[i];WH[i]=p[0]*a+p[1]*b+p[2]*c}WH.sort();const k=V*n,w=14;let s=0,m=0;for(let i=Math.max(0,Math.floor(k)-w);i<=Math.min(n-1,k+w);i++){s+=WH[i];m++}return m?s/m:WH[0]}
-const glassHome=()=>W3(V.wide?985:975,2890,0),glassC=()=>{const c=qr(WN.q,[0,GYc,0]);return[WN.p[0]+c[0],WN.p[1]+c[1],WN.p[2]+c[2]]};
+const glassHome=()=>W3(1255,2890,0),glassC=()=>{const c=qr(WN.q,[0,GYc,0]);return[WN.p[0]+c[0],WN.p[1]+c[1],WN.p[2]+c[2]]};
 // 가장 낮은 잔 입구(입술이 닿는 곳)
 const rimLow=q=>{const u=qr(q,[0,1,0]),h=Math.hypot(u[0],u[2])||1,d=[u[0]*u[1]/h,-h,u[2]*u[1]/h];return[u[0]*GRy+d[0]*GRm,u[1]*GRy+d[1]*GRm,u[2]*GRy+d[2]*GRm]};
 const lips=()=>{const m=LY.p_m_sus;deform(m);let x=0,y=0;for(let o=0;o<m.n;o++){x+=m.P[o*2];y+=m.P[o*2+1]}return[x/m.n+4,y/m.n+2]};
@@ -14,10 +14,10 @@ const mixA=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),ssm=(a,b,x)=>ease((x-a)/(b-a));
 function drink(){if(WN.on||WN.V<.12||cur.hand||grip||grip2)return false;Object.assign(WN,{on:1,ph:0,t:0,rush:0,b:0,sw:0,got:0});return true}
 const drinkDone=()=>{if(WN.on)WN.rush=1;return until(()=>!WN.on,9)};
 // 단계: 1 뻗기 2 쥐기 3 들기 4 기울여 마시기 5 내리기 6 놓기
-const DUR=[.42,.5,.2,1.15,9,1.15,.18,.5];
+const DUR=[.42,.66,.2,1.15,9,1.15,.18,.66];
 function drinkTick(dt){const w=WN,k=w.on?(w.rush&&w.ph!=4?1.7:1):0;w.hold=0;if(!w.on)return;w.t+=dt*k;const f=Math.min(1,w.t/DUR[w.ph]),H=P3s([w.tab[0],GRP,w.tab[2]]),next=()=>{w.ph++;w.t=0};
  // 손이 쉬는 자리에서 잔 다리로, 다시 입으로
- const R=[H[0]-70,H[1]-95],up=w.ph<3?0:w.ph==3?ease(f):w.ph==4?1:w.ph==5?1-ease(f):0;w.u=up;
+ const R=[915,H[1]-95],go=w.ph==1?ease(f):w.ph==7?1-ease(f):w.ph?1:0,up=w.ph<3?0:w.ph==3?ease(f):w.ph==4?1:w.ph==5?1-ease(f):0;w.u=up;
  if(w.ph==0){tg.la=.55;tg.lw=.35;tg.gx=-7;tg.gy=8;if(f>.35){tg.p=.5;tg.lean=-.15}w.al=hsm(.62,1,f);w.G=R;if(f>=1)next()}
  else if(w.ph==1){w.al=1;w.G=mixA(R,[H[0],H[1]],ease(f));if(f>=1){next();snd('tick',.35)}}
  else if(w.ph==2){w.G=[H[0],H[1]];tg.gx=-4;tg.gy=5;if(f>=1){next();tg.gx=0;tg.gy=1;tg.p=-.35;tg.lean=.1;tg.la=0;tg.lw=0}}
@@ -33,7 +33,7 @@ function drinkTick(dt){const w=WN,k=w.on?(w.rush&&w.ph!=4?1.7:1):0;w.hold=0;if(!
  const rl=.12*Math.sin(up*3.14)+ssm(.25,1,up)*(.36+.86*Math.max(0,Math.min(1,(b-.3)/1.06)));w.q=qm(qa(0,0,1,-rl),qa(1,0,0,-b*.42));
  const s0=H[2],s1=.93;if(w.held){let g;if(up<=0)g=[H[0],H[1]];else{const m=lips().map((v,i)=>v+(i?15:-20)),s=s0+(s1-s0)*up,o=rimLow(w.q),gr=qr(w.q,[0,GRP,0]);let G1=[m[0]-(o[0]-gr[0])*100*s,m[1]+(o[1]-gr[1])*100*s];for(let i=0;i<2;i++){const c=at3(G1[0],G1[1],s1),z=P3s([c[0]+o[0]-gr[0],c[1]+o[1]-gr[1],c[2]+o[2]-gr[2]]);G1=[G1[0]+m[0]-z[0],G1[1]+m[1]-z[1]]}const c=1-(1-up)**1.35;g=[H[0]+(G1[0]-H[0])*ssm(-.05,1,up)+90*Math.sin(up*3.14),H[1]+(G1[1]-H[1])*c]}w.G=g;const s=s0+(s1-s0)*up,c=at3(g[0],g[1],s),gr=qr(w.q,[0,GRP,0]);w.p=[c[0]-gr[0],c[1]-gr[1],c[2]-gr[2]]}else{w.p=[...w.tab];w.q=[0,0,0,1]}
  // 손목 각도는 잔 다리가 화면에서 보이는 각도
- w.E=mixA([192,2588],[325,2440],ssm(0,1,up));
+ w.E=mixA([192+130*go,2588],[325,2440],ssm(0,1,up));
  // 손목은 팔뚝을 따라가되 조금 덜 돈다
  {const E=w.E;w.r=(Math.atan2(w.G[1]-E[1],w.G[0]-E[0])-Math.atan2(AGR[1]-ACE[1],AGR[0]-ACE[0]))*.6}
  w.hold=1}
