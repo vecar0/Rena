@@ -40,7 +40,12 @@ _j=m.index('const D=')+8;_D,_e=__import__('json').JSONDecoder().raw_decode(m[_j:
 r("lampY=top+bh*s*.43;","lampY=top+bh*s*.43;LMP.a=[lampX+c*46,lampY];LMP.b=[cx-W2/2+W2*.888+c*46,top+bh*s*.14];LMP.c=[cx-W2/2+W2*.694+c*46,top+bh*s*.225];")
 r("put('vig',box(V.x,V.y,V.w,V.h),.75);setCam()","put('vig',box(V.x,V.y,V.w,V.h),.75*Math.min(1,DK.x/.7)+.3*(1-Math.min(1,DK.x/.7)));setCam()")
 r('function render(){back();','function render(){if(!SIL&&DK.x>.01)silPass();back();')
-r("back();draw('sheet');tableDraw(1);","back();if(!SIL)lightDraw();draw('sheet');tableDraw(1);if(!SIL)lightDraw(1);")
+r("back();draw('sheet');tableDraw(1);","back();if(!SIL)lightDraw();herLight(1);draw('sheet');herLight(0);tableDraw(1);if(!SIL)lightDraw(1);")
+# 레나에게는 배경보다 약하게: 그리는 순간 불빛 자리대로 색만 살짝 곱한다
+r("uniform float e,f,d;void main(){if(e>.5)","uniform float e,f,d;uniform vec4 hv,hc;uniform vec3 hq;float hg(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return exp(-dot(q,q));}void main(){if(e>.5)")
+r("o=vec4(o.rgb*d,o.a)*f;}`","o=vec4(o.rgb*d,o.a)*f;if(hq.x>0.){vec2 p=hv.xy+vec2(gl_FragCoord.x/hq.y,1.-gl_FragCoord.y/hq.z)*hv.zw;vec3 L=vec3(.52,.44,.55)+vec3(.42,.47,.38)*hg(p,vec2(1210.,900.),vec2(780.,900.))+vec3(.42,.29,.18)*smoothstep(1350.,2150.,p.x)+vec3(.55,.36,.21)*hg(p,hc.xy,vec2(1500.,900.))*hc.z;o.rgb*=mix(vec3(1.),L,hq.x);}}`")
+r("props(0);draw('armSh'","props(0);herLight(1);draw('armSh'")
+r("drawArmFore();front()}","drawArmFore();herLight(0);front()}")
 r('function back(){','function back(){if(SIL)return silBack();')
 for z in('tableDraw(rail){','props(z){','front(){','drawGlass(depth,lt=1,al=1){','herFan(k){'):r('function '+z,'function '+z+'if(SIL)return;')
 open('../index.html','w').write(m);print(len(m)//1024,'KB, 글꼴',len(ff)//1024,'KB')

@@ -37,3 +37,7 @@ function lightDraw(rail){const k=Math.max(0,Math.min(1,(.7-DK.x)/.7));if(k<=0)re
  if(rail){const y=q=>Math.round(H*(1-(q-V.y)/V.h));gl.enable(gl.SCISSOR_TEST);gl.scissor(0,y(2690),W,y(2599)-y(2690))}
  const L=T.L,c=PL[V.wide?'wide':'tall'].find(q=>q[0]=='candle');gl.useProgram(L.p);gl.uniform1i(L.t,4);gl.uniform1i(L.b,5);gl.uniform4f(L.v,V.x,V.y,V.w,V.h);gl.uniform4f(L.la,...LMP.a,...LMP.b);gl.uniform4f(L.lb,...LMP.c,0,0);gl.uniform3f(L.cn,c?c[1]:0,c?c[2]-250:0,c?1:0);gl.uniform2f(L.k,k,.72+.32*fl());gl.uniform1f(L.w,V.wide);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.SCISSOR_TEST);
  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.enable(gl.BLEND);gl.useProgram(pr)}
+
+// 레나가 받는 빛의 세기: 배경보다 약하다
+const HERL=.88;let HU=null;
+function herLight(on){if(SIL)return;HU??=Object.fromEntries(['hv','hc','hq'].map(k=>[k,gl.getUniformLocation(pr,k)]));gl.useProgram(pr);const k=on?HERL*Math.max(0,Math.min(1,(.7-DK.x)/.7)):0;gl.uniform3f(HU.hq,k,cv.width,cv.height);if(k){const c=PL[V.wide?'wide':'tall'].find(q=>q[0]=='candle');gl.uniform4f(HU.hv,V.x,V.y,V.w,V.h);gl.uniform4f(HU.hc,c?c[1]:0,c?c[2]-250:0,c?.75+.28*fl():0,0)}}
