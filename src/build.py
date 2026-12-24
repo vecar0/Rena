@@ -1,4 +1,4 @@
-# 장면 + 엔진 + 진행 -> ../index.html (pip install fonttools brotli)
+# 장면 + 엔진 + 진행 -> 레나.html
 import re,base64,subprocess,tempfile,os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 m=open('scene.html').read();S=tempfile.mkdtemp()+'/'
@@ -27,9 +27,17 @@ r("draw('chB');draw('chR');draw('chipG');if(Math.abs(st.hp.x)<1600)draw('heap');
 k=m.index('function render()');j=m.index('front()}',k);R=m[k:j]
 for z in('cardL','cardR'):R=R.replace("draw('%s'"%z,"herFan('%s'"%z)
 R=R.replace("SH=1;","SH=0;").replace("herFan('cardL',null,.5*ss(.8,1,e),0);herFan('cardR',null,.5*ss(.8,1,e),0);","");m=m[:k]+R+m[j:]
-r("if(hn=='F')draw('cF');","");r("if(hn=='P')draw('cP');","");r("if(hn!='K')draw('arm'+(hn||'L'));","drawArmUp();if(hn!='K'&&!(WN.hold&&WN.al>=1))draw('arm'+(hn||'L'),null,WN.hold?Math.min(1,2-2*WN.al):1);");r("draw('rufL');front()}","draw('rufL');if(WN.held)drawGlass(0);drawArmFore();front()}")
-k=m.index('function front(){');j=m.index(' stars(1);',k);m=m[:k]+'function front(){if(DK.x<=.01)props(1);if(DK.x>.01){PA=DK.x;tableDraw(0)}PA=1;drawTable();drawFan();nightDraw();if(DK.x>.01){PA=DK.x;props(0);PA=1;if(!WN.held)drawGlass(0,1,DK.x)}if(G.phase==`door`)drawHand();if(DK.x<.4)\n'+m[j:]
+r("if(hn=='F')draw('cF');","");r("if(hn=='P')draw('cP');","");r("if(hn!='K')draw('arm'+(hn||'L'));","drawArmUp();if(hn!='K'&&!(WN.hold&&WN.al>=1))draw('arm'+(hn||'L'),null,WN.hold&&WN.al>.5?0:1);");r("draw('rufL');front()}","draw('rufL');if(WN.held)drawGlass(0);drawArmFore();front()}")
+k=m.index('function front(){');j=m.index(' stars(1);',k);m=m[:k]+'function front(){if(DK.x<=.01)props(1);if(DK.x>.01){PA=DK.x;tableDraw(0)}PA=1;drawTable();drawFan();nightDraw();if(DK.x>.01){silDraw();PA=DK.x;props(0);PA=1;if(!WN.held)drawGlass(0,1,DK.x)}if(G.phase==`door`)drawHand();if(DK.x<.4)\n'+m[j:]
 r("window.model={tick,","window.model={WN,drink,G,HN,HD,P3,W3,R3:()=>R3,PO,P3s,fanAt,homeAt,hit,commit,best,EX,askHer,choices,LY,get V(){return V},get time(){return time},cur,tick,")
 r("V.w*.75,V.h*1.1),.06)","V.w*.75,V.h*1.1),.06*(1-DK.x))")
 r('function put(tex,f,al=1,dk=1,vr=null){const m=G1;','let PA=1;function put(tex,f,al=1,dk=1,vr=null){al*=PA;const m=G1;')
+# 팔을 들면 소매 자락도 바깥으로 따라 들린다
+r(" if(k=='bowc'){const z=m.sw*.35"," if(k=='rufL'&&WN.on&&WN.u>0){const g=ss(0,1,WN.u);for(let o=0;o<n;o++){const h=ss(1960,2300,Y[o]),q=.1*g*h,C=Math.cos(q),S=Math.sin(q),a=P[o*2]-455,b=P[o*2+1]-1960;P[o*2]=455+C*a-S*b;P[o*2+1]=1960+S*a+C*b-20*g*h}}\n if(k=='bowc'){const z=m.sw*.35")
+# 와인 마시는 입 그림
+_j=m.index('const D=')+8;_D,_e=__import__('json').JSONDecoder().raw_decode(m[_j:]);_D['tex'].update(__import__('json').load(open('sip_art.json')));m=m[:_j]+__import__('json').dumps(_D,ensure_ascii=False,separators=(',',':'))+m[_j+_e:]
+# 어둠 속 흐린 레나
+r('function render(){back();','function render(){if(!SIL&&DK.x>.01)silPass();back();')
+r('function back(){','function back(){if(SIL)return silBack();')
+for z in('tableDraw(rail){','props(z){','front(){','drawGlass(depth,lt=1,al=1){','herFan(k){'):r('function '+z,'function '+z+'if(SIL)return;')
 open('../index.html','w').write(m);print(len(m)//1024,'KB, 글꼴',len(ff)//1024,'KB')
