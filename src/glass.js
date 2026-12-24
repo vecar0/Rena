@@ -25,9 +25,9 @@ function drinkTick(dt){const w=WN,k=w.on?(w.rush&&w.ph!=4?1.7:1):0;w.hold=0;if(!
  else if(w.ph==4){const lo=rimLow(w.q)[1]-qr(w.q,[0,GYc,0])[1],reach=w.lv+.02-lo,end=w.rush||w.got>=.085||w.t>4.2;if(end){next();w.fl=0;w.bt=w.b;cur.mouth=null}else{const v=w.fl?.35:Math.min(1.15,.25+Math.max(0,-reach)*1.6);if(reach<.05)w.b+=dt*v;w.b=Math.min(1.36,w.b);w.fl=reach>-.03?1:0;if(w.fl){const d=dt*.052;w.V-=d;w.got+=d}if(w.fl){cur.ex='shut';cur.exT=time+.25}tg.sh=w.fl?.12+.25*Math.max(0,Math.sin(w.t*7)):0;if(w.fl&&!w.gl)snd('gulp',.6);w.gl=w.fl}}
  else if(w.ph==5){if(w.t<.2)cur.ex=null;w.b=w.bt*(1-ssm(0,.62,f));if(f>.35){tg.p=.2;tg.gx=-5;tg.gy=7;tg.sh=0}if(f>=1){next();w.b=0;snd('clink',.5);w.mv[1]-=1.1;w.vx+=.5}}
  else if(w.ph==6){w.G=[H[0],H[1]];if(f>=1)next()}
- else{w.G=mixA([H[0],H[1]],R,ease(f));w.al=1-ssm(.6,1,f);if(f<.5){tg.la=.5;tg.lw=.3}else{tg.la=0;tg.lw=0}tg.gx=0;tg.gy=0;if(f>=1){w.on=0;w.al=0;w.sips++;Object.assign(tg,{p:0,lean:0,la:0,lw:0});blink=time;G.next=Math.max(G.next,time+.8);if(!w.rush&&Q.length==0)go('smirk')}}
- // 입: 잔이 다가오면 벌리고, 닿으면 입술로 물고, 떼면 머금었다 삼키고 웃는다
- if(!G.talk){if(w.ph==3&&f>.7)cur.mouth='m_sip';else if(w.ph==4)cur.mouth=w.fl||w.got>0?'m_drk':'m_sip';else if(w.ph==5)cur.mouth=f<.12?'m_sip':f<.62?'m_swl':'s';else if(w.ph==7&&f>.5)cur.mouth=null}
+ else{w.G=mixA([H[0],H[1]],R,ease(f));w.al=1-ssm(.6,1,f);if(f<.5){tg.la=.5;tg.lw=.3}else{tg.la=0;tg.lw=0}tg.gx=0;tg.gy=0;if(f>=1){w.on=0;w.al=0;w.sips++;Object.assign(tg,{p:0,lean:0,la:0,lw:0});blink=time;G.next=Math.max(G.next,time+.8);}}
+ // 입: 잔이 다가오면 벌리고, 닿으면 입술로 물고, 떼면 머금었다 삼키고 평소 얼굴로 돌아온다
+ if(!G.talk){if(w.ph==3&&f>.7)cur.mouth='m_sip';else if(w.ph==4)cur.mouth=w.fl||w.got>0?'m_drk':'m_sip';else if(w.ph==5)cur.mouth=f<.1?'m_sip':f<.8?'m_swl':null;else if(w.ph==7&&f>.5)cur.mouth=null}
  // 잔의 자세: 옆으로 roll, 앞뒤로 b
  w.held=w.ph>=2&&w.ph<=6?1:0;const pre=.16*Math.sin(Math.PI*ssm(.1,.9,up))+.3*ssm(.7,1,up),b=w.ph==3?pre:w.ph==4?Math.max(.3,w.b):w.ph==5?Math.max(w.b,pre):0;if(w.ph==3&&f>=1||w.ph==4&&w.b<.3)w.b=Math.max(w.b,.3);
  const rl=.12*Math.sin(up*3.14)+ssm(.25,1,up)*(.36+.86*Math.max(0,Math.min(1,(b-.3)/1.06)));w.q=qm(qa(0,0,1,-rl),qa(1,0,0,-b*.42));
