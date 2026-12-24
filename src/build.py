@@ -18,7 +18,7 @@ k=m.index('function point(e){');j=m.index('\n',k);m=m[:k]+'function point(e){cam
 r('meButtons();','boot();')
 import json
 for a,b in json.load(open('iris_art.json')).values():r(a,b)
-r('cur.gx/m.tw,cur.gy/m.th','cur.gx*1.7/m.tw,cur.gy*1.4/m.th')
+r('cur.gx/m.tw,cur.gy/m.th','cur.gx*2.15/m.tw,cur.gy*1.65/m.th')
 # 눈동자: 잔동작의 폭과 횟수를 조금만 늘린다
 r("MK=[{gx:-6,gy:1,","MK=[{gx:-8,gy:1,");r("{gx:4,gy:6,p:.35,arm","{gx:5.5,gy:7,p:.35,arm");r("{gx:6,gy:-1,lean","{gx:8,gy:-1.5,lean");r("{gx:0,gy:0,sh:.5,p:-.3}","{gx:4,gy:-2.5,sh:.5,p:-.3}");r("{gx:-3,gy:6,p:.3","{gx:-5,gy:7,p:.3");r("{gx:3,gy:-2,p:-.35","{gx:5,gy:-3,p:-.35")
 r("-.5)*2.6;","-.5)*4.4;");r("-.5)*1.6;mS=","-.5)*2.4;mS=");r("mT=mE+.45+hsh(mN+.7)*.9","mT=mE+.4+hsh(mN+.7)*.7")
